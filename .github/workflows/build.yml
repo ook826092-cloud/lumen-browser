@@ -1,8 +1,11 @@
 name: Build Release
 
+# 构建策略（2026-12-06 改）：
+#   - push main 【不再构建】，只落代码。攒够一个阶段再手动跑一次。
+#   - 推 tag v* —— 发版构建（自动出 Release）。
+#   - 也可以在 Actions 页手动 Run workflow 做验证构建。
 on:
   push:
-    branches: [ main ]
     tags: [ 'v*' ]
   workflow_dispatch:
 
