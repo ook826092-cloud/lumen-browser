@@ -405,10 +405,9 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
         visible = menuOpen,
         onDismiss = { menuOpen = false },
         desktopMode = desktopMode,
+        // 动态切 UA 要重建 GeckoSession（settings 是只读的），排 0.5 做
         onToggleDesktop = {
-            desktopMode = !desktopMode
-            tab.setDesktopMode(desktopMode)
-            tab.reloadOrStop()
+            Toast.makeText(context, context.getString(R.string.toast_coming_05), Toast.LENGTH_SHORT).show()
         },
         trackerCount = 0,
         blockersOn = blockersOn,
