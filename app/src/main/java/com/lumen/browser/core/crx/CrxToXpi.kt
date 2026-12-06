@@ -249,10 +249,12 @@ object GradeCalculator {
  *  这里用公钥 SHA-256 派生一个确定性 ID，保证同一 CRX 多次转换得到同一 ID。 */
 object ExtensionId {
     fun of(publicKeyPem: String?, manifest: JsonObject): String {
-        (manifest["browser_specific_settings"] as? JsonObject)
+        val gecko = (manifest["browser_specific_settings"] as? JsonObject)
             ?.get("gecko") as? JsonObject
-            ?.let { it["id"] as? JsonPrimitive }
-            ?.let { if (it.isString) return it.content }
+        val declared = (gecko?.get("id") as? JsonPrimitive)
+            ?.takeIf { it.isString }
+            ?.content
+        if (!declared.isNullOrBlank()) return declared
 
         val seed = publicKeyPem ?: (manifest["name"] as? JsonPrimitive)?.content ?: "lumen"
         val sha = MessageDigest.getInstance("SHA-256").digest(seed.toByteArray(Charsets.UTF_8))

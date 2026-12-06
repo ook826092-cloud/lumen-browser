@@ -23,7 +23,7 @@ import kotlinx.serialization.json.put
  */
 object ManifestMapper {
 
-    fun map(src: JsonObject, info: ContainerInfo): Pair<JsonObject, List<String>> {
+    internal fun map(src: JsonObject, info: ContainerInfo): Pair<JsonObject, List<String>> {
         val warnings = mutableListOf<String>()
         val out = buildJsonObject {
             // —— 基础字段照抄 ——
@@ -95,7 +95,7 @@ object ManifestMapper {
 
             // —— 未识别字段原样保留，便于排查 ——
             for ((k, v) in src) {
-                if (!this.containsKey(k) && k != "minimum_chrome_version") {
+                if (k !in HANDLED_KEYS && k != "minimum_chrome_version") {
                     put(k, v)
                 }
             }
@@ -113,6 +113,14 @@ object ManifestMapper {
         }
         return out to warnings
     }
+
+    /** 上面已经显式映射过的字段，剩下的才原样带过来 */
+    private val HANDLED_KEYS = setOf(
+        "name", "version", "description", "author", "homepage_url", "icons", "manifest_version",
+        "permissions", "optional_permissions", "content_security_policy", "background",
+        "action", "browser_action", "page_action", "options_ui", "options_page", "devtools_page",
+        "content_scripts", "web_accessible_resources", "commands", "browser_specific_settings",
+    )
 
     /** MV3 `[{resources:[...], matches:[...]}]` → MV2 `["*"]`（宽松但能跑） */
     private fun normalizeWar(war: JsonElement): JsonElement {
