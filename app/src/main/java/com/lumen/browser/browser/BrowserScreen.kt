@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,14 +20,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,21 +41,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.lumen.browser.BuildConfig
 import com.lumen.browser.R
 import com.lumen.browser.core.net.RedirectGuard
 import com.lumen.browser.core.store.AppSettings
 import com.lumen.browser.core.store.BookmarkStore
+import com.lumen.browser.core.UrlDisplay
 import com.lumen.browser.core.store.HistoryStore
 import kotlinx.collections.immutable.persistentListOf
 import org.mozilla.geckoview.GeckoView
@@ -174,6 +179,7 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
                 )
                 if (target == null) tab.goHome() else tab.load(target)
             },
+            onReload = { tab.reloadOrStop() },
             onToggleBookmark = {
                 if (tab.state.url.isNotBlank()) {
                     val added = bookmarks.toggle(tab.state.url, tab.state.title)
@@ -303,70 +309,146 @@ private fun AddressBar(
     state: BrowserUiState,
     bookmarked: Boolean,
     onSubmit: () -> Unit,
+    onReload: () -> Unit,
     onToggleBookmark: () -> Unit,
 ) {
-    Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(start = 12.dp, end = 2.dp, top = 6.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val secure = state.url.startsWith("https://")
-            Icon(
-                imageVector = if (secure) Icons.Filled.Lock else Icons.Filled.LockOpen,
-                contentDescription = if (secure) stringResource(R.string.cd_secure) else stringResource(R.string.cd_insecure),
-                modifier = Modifier.size(15.dp),
-                tint = if (secure) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.outline,
-            )
+    val cs = MaterialTheme.colorScheme
+    val focusManager = LocalFocusManager.current
+    val focusRequester = remember { FocusRequester() }
+    var field by remember { mutableStateOf(TextFieldValue("")) }
 
-            Spacer(Modifier.width(8.dp))
+    // 进入编辑态：把完整地址填进去并全选，用户一打字就替换掉
+    LaunchedEffect(state.editing) {
+        if (state.editing) {
+            val text = state.input.ifBlank { state.url }
+            field = TextFieldValue(text, selection = TextRange(0, text.length))
+            focusRequester.requestFocus()
+        }
+    }
 
-            Box(
-                Modifier
-                    .weight(1f)
-                    .background(
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = RoundedCornerShape(10.dp),
-                    )
-                    .padding(horizontal = 12.dp, vertical = 9.dp),
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        if (state.editing) {
+            // ── 编辑态：整条变成输入框 + 取消 ──
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (state.input.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.url_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .background(cs.surfaceContainerLowest)
+                        .border(0.8.dp, cs.outline.copy(alpha = 0.28f), CircleShape)
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    MochiIonicon(
+                        name = "search",
+                        size = 18.dp,
+                        tint = cs.onSurfaceVariant,
+                        contentDescription = null,
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    BasicTextField(
+                        value = field,
+                        onValueChange = {
+                            field = it
+                            state.input = it.text
+                        },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(
+                            color = cs.onSurface,
+                            fontSize = 15.sp,
+                        ),
+                        cursorBrush = SolidColor(cs.primary),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+                        keyboardActions = KeyboardActions(onGo = {
+                            state.editing = false
+                            focusManager.clearFocus()
+                            onSubmit()
+                        }),
+                        modifier = Modifier
+                            .weight(1f)
+                            .focusRequester(focusRequester),
                     )
                 }
-                BasicTextField(
-                    value = state.input,
-                    onValueChange = {
-                        state.editing = true
-                        state.input = it
-                    },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.onSurface,
-                    ),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-                    keyboardActions = KeyboardActions(onGo = { onSubmit() }),
-                    modifier = Modifier.fillMaxWidth(),
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = stringResource(R.string.action_cancel),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = cs.primary,
+                    modifier = Modifier
+                        .clickable {
+                            state.editing = false
+                            state.input = ""
+                            focusManager.clearFocus()
+                        }
+                        .padding(horizontal = 10.dp, vertical = 10.dp),
                 )
             }
-
-            IconButton(onClick = onToggleBookmark, enabled = state.url.isNotBlank()) {
-                Icon(
-                    imageVector = if (bookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
-                    contentDescription = stringResource(R.string.menu_bookmarks),
-                    tint = when {
-                        bookmarked -> MaterialTheme.colorScheme.primary
-                        state.url.isNotBlank() -> MaterialTheme.colorScheme.onSurface
-                        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-                    },
+        } else {
+            // ── 常态：白色胶囊，域名居中（照 Via 的形制）──
+            val secure = state.url.startsWith("https://")
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .clip(CircleShape)
+                    .background(cs.surfaceContainerLowest)
+                    .border(0.8.dp, cs.outline.copy(alpha = 0.22f), CircleShape)
+                    .clickable {
+                        state.input = state.url
+                        state.editing = true
+                    }
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MochiIonicon(
+                    name = if (secure) "lock-closed" else "globe",
+                    size = 17.dp,
+                    tint = if (secure) cs.onSurfaceVariant else cs.outline,
+                    contentDescription = stringResource(
+                        if (secure) R.string.cd_secure else R.string.cd_insecure,
+                    ),
                 )
+
+                Box(
+                    modifier = Modifier.weight(1f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = UrlDisplay.mainDomain(state.url),
+                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                        color = cs.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .clickable { onReload() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    MochiIonicon(
+                        name = if (state.loading) "close" else "refresh",
+                        size = 20.dp,
+                        tint = cs.onSurface,
+                        contentDescription = stringResource(
+                            if (state.loading) R.string.cd_stop else R.string.cd_reload,
+                        ),
+                    )
+                }
             }
         }
     }
