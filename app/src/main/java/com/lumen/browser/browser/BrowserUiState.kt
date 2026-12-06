@@ -5,7 +5,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.lumen.browser.core.net.RedirectGuard
-import com.lumen.browser.core.search.SearchEngine
+import com.lumen.browser.core.search.SearchProvider
 
 /**
  * 单个标签页的 UI 状态。
@@ -47,7 +47,7 @@ class BrowserUiState {
      * - 其它 → 用当前搜索引擎搜
      * - 追踪中转 → 先拆包
      */
-    fun normalize(raw: String, engine: SearchEngine, unwrapTracking: Boolean): String? {
+    fun normalize(raw: String, engine: SearchProvider, unwrapTracking: Boolean): String? {
         val text = raw.trim()
         if (text.isEmpty()) return null
 
