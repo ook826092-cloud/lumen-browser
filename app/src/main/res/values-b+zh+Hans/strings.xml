@@ -52,4 +52,10 @@
     <string name="toast_unbookmarked">已取消书签</string>
     <string name="toast_redirect_too_many">重定向次数过多，已停止跳转：%1$s</string>
     <string name="toast_redirect_cross_site">已拦截跨站跳转：%1$s</string>
+    <string name="set_search_custom_add">添加自定义搜索引擎</string>
+    <string name="set_search_custom_name">名称</string>
+    <string name="set_search_custom_url">搜索地址（%s 代表关键词）</string>
+    <string name="set_search_custom_hint">例如 https://example.com/search?q=%s</string>
+    <string name="set_search_custom_invalid">地址需以 http:// 或 https:// 开头，并包含 %s</string>
+    <string name="action_cancel">取消</string>
 </resources>

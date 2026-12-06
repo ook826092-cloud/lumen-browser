@@ -52,4 +52,10 @@
     <string name="toast_unbookmarked">已取消書籤</string>
     <string name="toast_redirect_too_many">重新導向次數過多，已停止跳轉：%1$s</string>
     <string name="toast_redirect_cross_site">已攔截跨站跳轉：%1$s</string>
+    <string name="set_search_custom_add">新增自訂搜尋引擎</string>
+    <string name="set_search_custom_name">名稱</string>
+    <string name="set_search_custom_url">搜尋網址（%s 代表關鍵字）</string>
+    <string name="set_search_custom_hint">例如 https://example.com/search?q=%s</string>
+    <string name="set_search_custom_invalid">網址需以 http:// 或 https:// 開頭，並包含 %s</string>
+    <string name="action_cancel">取消</string>
 </resources>

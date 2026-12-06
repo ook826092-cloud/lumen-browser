@@ -52,4 +52,10 @@
     <string name="toast_unbookmarked">ブックマークを解除しました</string>
     <string name="toast_redirect_too_many">リダイレクトが多すぎるため停止しました：%1$s</string>
     <string name="toast_redirect_cross_site">別サイトへのリダイレクトをブロックしました：%1$s</string>
+    <string name="set_search_custom_add">カスタム検索エンジンを追加</string>
+    <string name="set_search_custom_name">名前</string>
+    <string name="set_search_custom_url">検索 URL（%s がキーワード）</string>
+    <string name="set_search_custom_hint">例 https://example.com/search?q=%s</string>
+    <string name="set_search_custom_invalid">URL は http:// または https:// で始まり、%s を含む必要があります</string>
+    <string name="action_cancel">キャンセル</string>
 </resources>

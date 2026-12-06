@@ -52,4 +52,10 @@
     <string name="toast_unbookmarked">Favori supprimé</string>
     <string name="toast_redirect_too_many">Trop de redirections, arrêt sur %1$s</string>
     <string name="toast_redirect_cross_site">Redirection vers un autre site bloquée : %1$s</string>
+    <string name="set_search_custom_add">Ajouter un moteur</string>
+    <string name="set_search_custom_name">Nom</string>
+    <string name="set_search_custom_url">Adresse de recherche (utilisez %s pour la requête)</string>
+    <string name="set_search_custom_hint">ex. https://example.com/search?q=%s</string>
+    <string name="set_search_custom_invalid">L\'adresse doit commencer par http:// ou https:// et contenir %s</string>
+    <string name="action_cancel">Annuler</string>
 </resources>

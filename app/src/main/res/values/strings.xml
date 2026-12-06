@@ -52,4 +52,10 @@
     <string name="toast_unbookmarked">Bookmark removed</string>
     <string name="toast_redirect_too_many">Too many redirects, stopped at %1$s</string>
     <string name="toast_redirect_cross_site">Blocked cross-site redirect to %1$s</string>
+    <string name="set_search_custom_add">Add custom engine</string>
+    <string name="set_search_custom_name">Name</string>
+    <string name="set_search_custom_url">Search URL (%s for the query)</string>
+    <string name="set_search_custom_hint">e.g. https://example.com/search?q=%s</string>
+    <string name="set_search_custom_invalid">URL must start with http:// or https:// and contain %s</string>
+    <string name="action_cancel">Cancel</string>
 </resources>

@@ -52,4 +52,10 @@
     <string name="toast_unbookmarked">Закладка удалена</string>
     <string name="toast_redirect_too_many">Слишком много перенаправлений, остановлено на %1$s</string>
     <string name="toast_redirect_cross_site">Заблокирован переход на другой сайт: %1$s</string>
+    <string name="set_search_custom_add">Добавить свою систему</string>
+    <string name="set_search_custom_name">Название</string>
+    <string name="set_search_custom_url">Адрес поиска (%s — запрос)</string>
+    <string name="set_search_custom_hint">например https://example.com/search?q=%s</string>
+    <string name="set_search_custom_invalid">Адрес должен начинаться с http:// или https:// и содержать %s</string>
+    <string name="action_cancel">Отмена</string>
 </resources>

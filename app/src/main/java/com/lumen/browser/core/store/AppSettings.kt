@@ -3,9 +3,16 @@ package com.lumen.browser.core.store
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.lumen.browser.core.search.SearchEngine
+import com.lumen.browser.core.search.CustomEngine
+import com.lumen.browser.core.search.SearchEngines
+import com.lumen.browser.core.search.SearchProvider
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.File
 
 /** 重定向策略。业务层只认可这三档，UI 直接映射成单选项。 */
 enum class RedirectMode(val id: String) {
@@ -27,13 +34,22 @@ enum class RedirectMode(val id: String) {
  * 应用设置。
  *
  * 量小、单进程，用 SharedPreferences 足够；Compose 侧用 mutableState 直接读，
- * 写入时顺手落盘。等设置项多到需要类型化迁移时再换 DataStore。
+ * 写入时顺手落盘。自定义搜索引擎单独存一份 JSON，和书签一个套路。
  */
 class AppSettings(context: Context) {
 
     private val sp = context.getSharedPreferences("lumen_settings", Context.MODE_PRIVATE)
+    private val engineFile = File(context.filesDir, "search_engines.json")
+    private val json = Json { ignoreUnknownKeys = true; prettyPrint = false }
 
-    var searchEngine by mutableStateOf(SearchEngine.fromId(sp.getString(KEY_SEARCH, null)))
+    /** 用户自定义的搜索引擎 */
+    val customEngines = mutableStateListOf<CustomEngine>()
+
+    /** 内置 + 自定义，设置页按这个顺序展示 */
+    val engines: List<SearchProvider>
+        get() = SearchEngines.builtins + customEngines
+
+    var searchEngine by mutableStateOf<SearchProvider>(SearchEngines.default)
         private set
 
     var redirectMode by mutableStateOf(RedirectMode.fromId(sp.getString(KEY_REDIRECT, null)))
@@ -47,13 +63,50 @@ class AppSettings(context: Context) {
     var unwrapTracking by mutableStateOf(sp.getBoolean(KEY_UNWRAP, true))
         private set
 
-    /** 网页字号倍率，跟随系统还是手动，先给 100% / 115% / 130% 三档。 */
+    /** 网页字号倍率，先留字段，字号跟随系统已经由内核负责。 */
     var fontSizePercent by mutableIntStateOf(sp.getInt(KEY_FONT_SCALE, 100))
         private set
 
-    fun applySearchEngine(engine: SearchEngine) {
+    init {
+        runCatching {
+            if (engineFile.exists() && engineFile.length() > 0) {
+                customEngines.addAll(json.decodeFromString<List<CustomEngine>>(engineFile.readText()))
+            }
+        }
+        searchEngine = SearchEngines.fromId(sp.getString(KEY_SEARCH, null), customEngines)
+    }
+
+    fun applySearchEngine(engine: SearchProvider) {
         searchEngine = engine
         sp.edit().putString(KEY_SEARCH, engine.id).apply()
+    }
+
+    /**
+     * 新增一个自定义搜索引擎。
+     *
+     * @param name 展示名，空的话用域名兜底
+     * @param rawTemplate 搜索地址模板，必须含 %s 或 {query}
+     * @return 成功返回 true；模板不合法返回 false
+     */
+    fun addCustomEngine(name: String, rawTemplate: String): Boolean {
+        val parsed = SearchEngines.parseTemplate(rawTemplate) ?: return false
+        val trimmedName = name.trim().ifBlank { hostOf(parsed.prefix) }
+        val engine = CustomEngine(
+            id = "custom-${System.currentTimeMillis()}",
+            name = trimmedName,
+            queryUrl = parsed.prefix,
+            suffix = parsed.suffix,
+        )
+        customEngines.add(engine)
+        persistEngines()
+        return true
+    }
+
+    fun removeCustomEngine(id: String) {
+        if (customEngines.removeAll { it.id == id }) {
+            if (searchEngine.id == id) applySearchEngine(SearchEngines.default)
+            persistEngines()
+        }
     }
 
     fun applyRedirectMode(mode: RedirectMode) {
@@ -75,6 +128,13 @@ class AppSettings(context: Context) {
         fontSizePercent = value.coerceIn(80, 200)
         sp.edit().putInt(KEY_FONT_SCALE, fontSizePercent).apply()
     }
+
+    private fun persistEngines() {
+        runCatching { engineFile.writeText(json.encodeToString(customEngines.toList())) }
+    }
+
+    private fun hostOf(url: String): String =
+        runCatching { android.net.Uri.parse(url).host ?: url }.getOrDefault(url)
 
     private companion object {
         const val KEY_SEARCH = "search_engine"
