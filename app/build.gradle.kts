@@ -1,12 +1,10 @@
-import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.hilt)
-    alias(libs.plugins.ksp)
 }
 
 android {
@@ -21,10 +19,9 @@ android {
         versionCode = 1
         versionName = "0.1.0-alpha01"
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
 
-        resourceConfigurations += listOf("en", "zh", "zh-rCN", "zh-rTW", "ja", "ko", "ru", "es", "pt", "de", "fr")
+        buildConfigField("String", "GECKO_VERSION", "\"${libs.versions.geckoview.get()}\"")
     }
 
     // —— 正式签名：从环境变量读取（CI 用 Secrets，本地导出同名变量）。
@@ -52,29 +49,27 @@ android {
     flavorDimensions += "engine"
 
     productFlavors {
-        // lite：核心浏览器 + 嗅探 + 原生解析器。不带 Python / yt-dlp，体积最小。
+        // full：主发行版。M0 与 lite 内容一致，M7 起叠加 Chaquopy + yt-dlp 长尾兜底。
+        create("full") {
+            dimension = "engine"
+            isDefault = true
+        }
+        // lite：不带宽带兜底引擎，体积最小，给低配机和敏感用户。
         create("lite") {
             dimension = "engine"
             applicationIdSuffix = ".lite"
             versionNameSuffix = "-lite"
-            isDefault = true
-        }
-        // full：在 lite 之上叠加 Chaquopy + CPython + yt-dlp，做长尾站点兜底。
-        create("full") {
-            dimension = "engine"
         }
     }
 
     buildTypes {
         release {
-            // R8 混淆 + 资源裁剪
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
             if (hasKeystore) {
                 signingConfig = signingConfigs.getByName("release")
             }
@@ -84,11 +79,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = "17"
-        freeCompilerArgs += listOf("-opt-in=kotlin.RequiresOptIn")
     }
 
     buildFeatures {
@@ -109,13 +99,11 @@ android {
             useLegacyPackaging = true
         }
     }
+}
 
-    sourceSets {
-        getByName("main") {
-            // parser-lab 的实验性解析器（只看效果、不打包进 release）
-            // assets 里放 PDF.js、字体、许可证声明、翻译语言包清单
-            assets.srcDirs("src/main/assets")
-        }
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 
@@ -130,7 +118,6 @@ dependencies {
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons)
-    debugImplementation("androidx.compose.ui:ui-tooling")
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
@@ -141,60 +128,15 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
 
-    // —— 依赖注入 / 持久化 ——
-    implementation(libs.hilt.android)
-    ksp(libs.hilt.compiler)
-    implementation(libs.room.runtime)
-    implementation(libs.room.ktx)
-    ksp(libs.room.compiler)
-    implementation(libs.datastore.preferences)
-
-    // —— UI ——
-    implementation(libs.miuix.ui)
-    implementation(libs.miuix.glass)
-    implementation(libs.miuix.blur)
-    implementation(libs.miuix.material)
-    implementation(libs.miuix.squircle)
-    implementation(libs.coil.compose)
-
     // —— 内核：GeckoView（arm64-v8a 单 ABI）——
     implementation(libs.geckoview.arm64)
 
-    // —— 媒体播放 ——
-    implementation(libs.media3.exoplayer)
-    implementation(libs.media3.exoplayer.hls)
-    implementation(libs.media3.exoplayer.dash)
-    implementation(libs.media3.ui)
-    implementation(libs.media3.session)
-
     // —— 网络 ——
     implementation(libs.okhttp)
-    implementation(libs.okhttp.logging)
 
-    // —— 解析 / 抓取 ——
+    // —— HTML 解析（站点解析器 / 网页抓取）——
     implementation(libs.jsoup)
-
-    // —— 导出：Markdown / PDF / DOCX / EPUB ——
-    implementation(libs.pdfbox.android)
-    implementation(libs.markwon.core)
-    implementation(libs.markwon.ext.tables)
-    implementation(libs.markdown.renderer.m3)
-    implementation(libs.readium.shared)
-    implementation(libs.readium.streamer)
-    implementation(libs.readium.navigator)
-
-    // —— 下载 / BT ——
-    implementation(libs.jlibtorrent.android)
-
-    // —— 本地服务 / 播放列表 ——
-    implementation(libs.nanohttpd)
-    implementation(libs.open.m3u8)
-
-    // —— 扫码 ——
-    implementation(libs.zxing.embedded)
 
     // —— 测试 ——
     testImplementation("junit:junit:4.13.2")
-    androidTestImplementation("androidx.test.ext:junit:1.2.1")
-    androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
 }

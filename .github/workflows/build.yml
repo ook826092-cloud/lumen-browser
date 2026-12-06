@@ -1,4 +1,4 @@
-name: Build Release APK
+name: Build Release
 
 on:
   push:
@@ -9,13 +9,20 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -32,8 +39,28 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.9.3'
+          gradle-version: '8.14.3'
 
+      # ───────────────────────── 版本号 ─────────────────────────
+      # 版本号只有一个来源：app/build.gradle.kts 里的 versionName。
+      # 带 alpha / beta / rc 的自动判为预发行版。
+      - name: Resolve version
+        id: ver
+        run: |
+          set -euo pipefail
+          VERSION=$(grep -m1 'versionName = ' app/build.gradle.kts | sed -E 's/.*versionName = "([^"]+)".*/\1/')
+          if [ -z "$VERSION" ]; then echo "读不到 versionName"; exit 1; fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+          if echo "$VERSION" | grep -Eqi 'alpha|beta|rc'; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+            echo "频道=预发行（$VERSION）"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+            echo "频道=正式版（$VERSION）"
+          fi
+
+      # ───────────────────────── 签名 ─────────────────────────
       - name: Configure signing
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -51,7 +78,7 @@ jobs:
             echo "SIGN_LABEL=official" >> "$GITHUB_ENV"
             echo "已检测到正式 keystore，使用 Lumen 签名。"
           else
-            echo "未配置 keystore，生成临时测试签名（仅用于安装测试，不能覆盖升级）。"
+            echo "::warning::未配置 keystore，本次使用临时测试签名，不能覆盖升级。"
             keytool -genkeypair -keystore "$RUNNER_TEMP/ci-test.jks" \
               -alias lumen -keyalg RSA -keysize 2048 -validity 30 \
               -storepass citest123 -keypass citest123 \
@@ -63,18 +90,22 @@ jobs:
             echo "SIGN_LABEL=test" >> "$GITHUB_ENV"
           fi
 
+      # ───────────────────────── 编译 ─────────────────────────
       - name: Build release
-        run: gradle :app:assembleRelease --no-daemon --stacktrace
+        run: gradle :app:assembleFullRelease --no-daemon --stacktrace
 
       - name: Collect APK
+        id: apk
         run: |
           set -euo pipefail
           mkdir -p out
-          SRC=$(find app/build/outputs/apk/release -name '*.apk' | head -n 1)
-          if [ -z "$SRC" ]; then echo "没有找到 APK"; exit 1; fi
-          NAME="Lumen-${GITHUB_REF_NAME//\//-}-${SIGN_LABEL}.apk"
+          SRC=$(find app/build/outputs/apk/full/release -name '*.apk' | head -n 1)
+          if [ -z "$SRC" ]; then echo "没有找到 APK"; find app/build/outputs -name '*.apk'; exit 1; fi
+          NAME="Lumen-${{ steps.ver.outputs.version }}-full-${{ env.SIGN_LABEL }}.apk"
           cp "$SRC" "out/$NAME"
-          echo "APK_NAME=$NAME" >> "$GITHUB_ENV"
+          SIZE=$(du -h "out/$NAME" | cut -f1)
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "size=$SIZE" >> "$GITHUB_OUTPUT"
           ls -lh out
 
       - name: Verify signature schemes
@@ -87,20 +118,84 @@ jobs:
           grep -q "Verified using v1 scheme (JAR signing): true" out/signature-report.txt
           grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" out/signature-report.txt
           grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" out/signature-report.txt
+          echo "v1 / v2 / v3 三套签名全部验证通过。"
+
+      # ───────────────────────── 更新日志 ─────────────────────────
+      # 从 CHANGELOG.md 里抽当前版本那一节，作为 Release 说明。
+      # 抽不到就退化成一段兜底文案，不让发布挂掉。
+      - name: Build release notes
+        id: notes
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.ver.outputs.version }}"
+          : > release-notes.md
+
+          if [ -f CHANGELOG.md ]; then
+            awk -v ver="[$VERSION]" '
+              index($0, "## " ver) == 1 { flag = 1; next }
+              flag && /^## / { exit }
+              flag { print }
+            ' CHANGELOG.md > release-notes.body.md
+          fi
+
+          {
+            echo "## Lumen $VERSION"
+            echo ""
+            if [ -s release-notes.body.md ]; then
+              cat release-notes.body.md
+            else
+              echo "本次构建没有在 CHANGELOG.md 里找到 \`## [$VERSION]\` 小节，请补上更新日志。"
+            fi
+            echo ""
+            echo "---"
+            echo ""
+            echo "| 项目 | 值 |"
+            echo "| --- | --- |"
+            echo "| 版本 | \`$VERSION\` |"
+            echo "| 频道 | ${{ steps.ver.outputs.prerelease == 'true' && '预发行 Pre-release' || '正式版 Stable' }} |"
+            echo "| 签名 | \`${{ env.SIGN_LABEL }}\` |"
+            echo "| 包名 | \`com.lumen.browser\` |"
+            echo "| 架构 | arm64-v8a |"
+            echo "| 最低系统 | Android 8.0 (API 26) |"
+            echo "| 提交 | [\`${GITHUB_SHA::7}\`](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}) |"
+            echo ""
+            echo "安装包：\`${{ steps.apk.outputs.name }}\`（${{ steps.apk.outputs.size }}）"
+            echo ""
+            echo "> 完整更新日志见 [CHANGELOG.md](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/main/CHANGELOG.md)"
+          } >> release-notes.md
+
+          cat release-notes.md
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: lumen-release-apk
+          name: lumen-${{ steps.ver.outputs.version }}
           path: |
             out/*.apk
             out/signature-report.txt
           if-no-files-found: error
           retention-days: 30
 
-      - name: Attach to release
-        if: startsWith(github.ref, 'refs/tags/')
+      # ───────────────────────── 发布 ─────────────────────────
+      # 预发行版和正式版走同一个 release，靠 prerelease 标记区分。
+      # 版本号没变时重复构建会更新同一个 release，不会堆一堆。
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: Lumen ${{ steps.ver.outputs.version }}
+          body_path: release-notes.md
           files: out/*.apk
-          generate_release_notes: true
+          prerelease: ${{ steps.ver.outputs.prerelease }}
+          draft: false
+          generate_release_notes: false
+
+      - name: Job summary
+        run: |
+          {
+            echo "### Lumen ${{ steps.ver.outputs.version }}"
+            echo ""
+            echo "- 频道：${{ steps.ver.outputs.prerelease == 'true' && '预发行' || '正式版' }}"
+            echo "- 签名：${{ env.SIGN_LABEL }}"
+            echo "- 产物：${{ steps.apk.outputs.name }}（${{ steps.apk.outputs.size }}）"
+          } >> "$GITHUB_STEP_SUMMARY"

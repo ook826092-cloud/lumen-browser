@@ -1,0 +1,67 @@
+Lumen / 流光
+Copyright 2026 The Lumen Project
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+================================================================
+第三方组件与素材
+================================================================
+
+本产品包含或链接以下第三方组件。完整许可证文本随构建产物分发，
+源码中对应文件保留原始版权声明。
+
+—— 内核 ——
+GeckoView (Mozilla)
+  License: MPL-2.0
+  https://wiki.mozilla.org/GeckoView
+
+—— Android / Kotlin 基础 ——
+AndroidX / Jetpack Compose (Google)
+  License: Apache-2.0
+Kotlin Standard Library, kotlinx.coroutines, kotlinx.serialization (JetBrains)
+  License: Apache-2.0
+
+—— 网络与解析 ——
+OkHttp (Square)
+  License: Apache-2.0
+jsoup (Jonathan Hedley)
+  License: MIT
+
+—— 文档与阅读 ——
+PdfBox-Android (Tom Roush)
+  License: Apache-2.0
+PDF.js (Mozilla)
+  License: Apache-2.0
+Readium Kotlin Toolkit (Readium Foundation)
+  License: BSD-3-Clause
+Markwon (Noties)
+  License: Apache-2.0
+
+—— 下载 ——
+jlibtorrent / libtorrent (FrostWire / Arvid Norberg)
+  License: BSD-3-Clause
+
+—— 扫码 ——
+ZXing ("Zebra Crossing")
+  License: Apache-2.0
+
+—— 翻译 ——
+Bergamot Translator (Bergamot Project Consortium / Mozilla)
+  License: MPL-2.0
+Firefox Translations language models (Mozilla)
+  License: MPL-2.0
+
+—— 广告过滤（可选扩展，独立分发，不与主程序链接）——
+uBlock Origin (Raymond Hill)
+  License: GPL-3.0
+EasyList / EasyPrivacy
+  License: CC BY-SA 3.0
+
+================================================================
+说明
+================================================================
+
+GeckoView 以预编译 AAR 形式使用，未修改其源码。
+MPL-2.0 组件的源码可从 https://github.com/mozilla/geckoview 获取。
+
+本产品不包含任何 Google Play Services、Firebase 或闭源分析 SDK。

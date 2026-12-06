@@ -4,18 +4,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
-import top.yukonga.miuix.kmp.theme.ColorSchemeMode
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.ThemeController
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.Color
+import com.lumen.browser.browser.BrowserScreen
 
 class MainActivity : ComponentActivity() {
 
@@ -23,11 +17,29 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MiuixTheme(controller = remember { ThemeController(ColorSchemeMode.System) }) {
-                Box(Modifier.fillMaxSize()) {
-                    Text("Lumen")
-                }
+            val dark = isSystemInDarkTheme()
+            MaterialTheme(
+                colorScheme = if (dark) DarkScheme else LightScheme,
+            ) {
+                BrowserScreen()
             }
         }
     }
 }
+
+/** 主色偏青，和「流光」的调子一致 */
+private val LightScheme = lightColorScheme(
+    primary = Color(0xFF0E7C86),
+    onPrimary = Color.White,
+    secondary = Color(0xFF3E7A8A),
+    surface = Color(0xFFF7FAFB),
+    background = Color(0xFFFFFFFF),
+)
+
+private val DarkScheme = darkColorScheme(
+    primary = Color(0xFF6EE7F5),
+    onPrimary = Color(0xFF00363B),
+    secondary = Color(0xFF9ACBD8),
+    surface = Color(0xFF12181C),
+    background = Color(0xFF0B1013),
+)

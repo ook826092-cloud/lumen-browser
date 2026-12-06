@@ -21,3 +21,11 @@ keystore-lumen/
 
 # 日志
 *.log
+
+# Kotlin / Gradle 缓存
+.kotlin/
+*.hprof
+
+# 构建产物
+out/
+release-notes*.md
