@@ -32,22 +32,33 @@ jobs:
 
       # ubuntu-latest 镜像自带 Android SDK，直接用，不装 setup-android。
       # 那个动作内部会去装早已下架的 `tools` 包，必挂。
+      # 另外镜像里的 cmdline-tools 可能偏旧、认不出 android-37，先自我升级一次。
       - name: Install SDK components
         run: |
           set -euo pipefail
           SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           echo "ANDROID_HOME=$SDK"
-          # sdkmanager 不一定在 PATH 里，自己找
-          SDKMGR="$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -n1 || true)"
+
+          find_sdkmgr() { ls "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -n1; }
+
+          SDKMGR="$(find_sdkmgr || true)"
           if [ -z "$SDKMGR" ]; then
-            echo "找不到 sdkmanager，列一下目录："
-            ls -la "$SDK" || true
-            ls -la "$SDK"/cmdline-tools || true
-            exit 1
+            echo "找不到 sdkmanager："; ls -la "$SDK" || true; exit 1
           fi
           echo "sdkmanager = $SDKMGR"
+          "$SDKMGR" --version || true
+
           yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
+          # 升级 cmdline-tools 自身，旧索引里没有 android-37
+          "$SDKMGR" --install "cmdline-tools;latest" 2>&1 | tail -3 || true
+
+          SDKMGR="$(find_sdkmgr || true)"
+          echo "升级后 sdkmanager = $SDKMGR"
+          "$SDKMGR" --version || true
+
           "$SDKMGR" --install "platforms;android-37" "build-tools;37.0.0" "platform-tools"
+
+          echo "已安装平台："; ls "$SDK/platforms" || true
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
