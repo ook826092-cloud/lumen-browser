@@ -55,7 +55,7 @@ import com.lumen.browser.core.store.RedirectMode
 // ───────────────────────── 面板外壳 ─────────────────────────
 
 @Composable
-private fun PanelScaffold(
+internal fun PanelScaffold(
     title: String,
     onDismiss: () -> Unit,
     actions: @Composable () -> Unit = {},

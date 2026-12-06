@@ -390,6 +390,7 @@ private fun FloatingBar(
     onBack: () -> Unit,
     onForward: () -> Unit,
     onTabs: () -> Unit,
+    onReload: () -> Unit,
     onHome: () -> Unit,
     onBookmarks: () -> Unit,
     onHistory: () -> Unit,
@@ -445,6 +446,13 @@ private fun FloatingBar(
             }
             MochiBarIconButton(onClick = onForward, enabled = state.canForward) {
                 MochiIonicon("chevron-forward", contentDescription = stringResource(R.string.cd_forward))
+            }
+            MochiBarIconButton(onClick = onReload) {
+                MochiIonicon(
+                    name = if (state.loading) "close" else "reload",
+                    contentDescription = if (state.loading) stringResource(R.string.cd_stop)
+                    else stringResource(R.string.cd_reload),
+                )
             }
             MochiBarIconButton(onClick = onBookmarks) {
                 MochiIonicon("bookmark", contentDescription = stringResource(R.string.menu_bookmarks))

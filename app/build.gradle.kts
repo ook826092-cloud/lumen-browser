@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -109,6 +110,11 @@ android {
     }
 }
 
+ksp {
+    // 表结构快照进仓库：以后改表必须能看到历史版本，才写得出迁移
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     // —— Compose（BOM 统一版本）——
     val composeBom = platform(libs.compose.bom)
@@ -143,6 +149,11 @@ dependencies {
 
     // —— HTML 解析（站点解析器 / 网页抓取）——
     implementation(libs.jsoup)
+
+    // —— 数据库：Room / SQLite ——
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
 
     // —— 测试 ——
     testImplementation("junit:junit:4.13.2")

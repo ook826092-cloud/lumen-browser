@@ -39,7 +39,10 @@ enum class RedirectMode(val id: String) {
 class AppSettings(context: Context) {
 
     private val sp = context.getSharedPreferences("lumen_settings", Context.MODE_PRIVATE)
-    private val engineFile = File(context.filesDir, "search_engines.json")
+    private val engineDao = com.lumen.browser.core.db.LumenDatabase.get(context.applicationContext).engines()
+    private val scope = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main.immediate
+    )
     private val json = Json { ignoreUnknownKeys = true; prettyPrint = false }
 
     /** 用户自定义的搜索引擎 */
@@ -67,10 +70,18 @@ class AppSettings(context: Context) {
     var fontSizePercent by mutableIntStateOf(sp.getInt(KEY_FONT_SCALE, 100))
         private set
 
+    /** 自定义引擎列表第一次从库里读回来之后，才按存储的 id 恢复选中项。 */
+    private var engineRestored = false
+
     init {
-        runCatching {
-            if (engineFile.exists() && engineFile.length() > 0) {
-                customEngines.addAll(json.decodeFromString<List<CustomEngine>>(engineFile.readText()))
+        scope.launch {
+            engineDao.observe().collect { rows ->
+                customEngines.clear()
+                customEngines.addAll(rows.map { CustomEngine(it.id, it.name, it.queryUrl, it.suffix) })
+                if (!engineRestored) {
+                    engineRestored = true
+                    searchEngine = SearchEngines.fromId(sp.getString(KEY_SEARCH, null), customEngines)
+                }
             }
         }
         searchEngine = SearchEngines.fromId(sp.getString(KEY_SEARCH, null), customEngines)
@@ -97,16 +108,17 @@ class AppSettings(context: Context) {
             queryUrl = parsed.prefix,
             suffix = parsed.suffix,
         )
-        customEngines.add(engine)
-        persistEngines()
+        scope.launch {
+            engineDao.upsert(
+                com.lumen.browser.core.db.EngineEntity(engine.id, engine.name, engine.queryUrl, engine.suffix)
+            )
+        }
         return true
     }
 
     fun removeCustomEngine(id: String) {
-        if (customEngines.removeAll { it.id == id }) {
-            if (searchEngine.id == id) applySearchEngine(SearchEngines.default)
-            persistEngines()
-        }
+        if (searchEngine.id == id) applySearchEngine(SearchEngines.default)
+        scope.launch { engineDao.delete(id) }
     }
 
     fun applyRedirectMode(mode: RedirectMode) {
@@ -127,10 +139,6 @@ class AppSettings(context: Context) {
     fun applyFontSizePercent(value: Int) {
         fontSizePercent = value.coerceIn(80, 200)
         sp.edit().putInt(KEY_FONT_SCALE, fontSizePercent).apply()
-    }
-
-    private fun persistEngines() {
-        runCatching { engineFile.writeText(json.encodeToString(customEngines.toList())) }
     }
 
     private fun hostOf(url: String): String =

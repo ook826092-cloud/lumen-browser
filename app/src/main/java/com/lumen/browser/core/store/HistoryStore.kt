@@ -2,11 +2,13 @@ package com.lumen.browser.core.store
 
 import android.content.Context
 import androidx.compose.runtime.mutableStateListOf
+import com.lumen.browser.core.db.HistoryEntity
+import com.lumen.browser.core.db.LumenDatabase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
-import java.io.File
 
 @Serializable
 data class HistoryEntry(
@@ -18,45 +20,46 @@ data class HistoryEntry(
 /**
  * 浏览历史。
  *
- * 同一条 URL 只保留最新一次，超过上限裁掉最旧的。
- * 无痕标签不写这里（M1 接无痕时用独立会话，直接不调用 record）。
+ * 同一个 URL 只保留最新一次：靠 url 唯一索引 + REPLACE 冲突策略，一条 upsert 解决，
+ * 不用先查再删。超过上限交给 SQL 的 pruneTo 裁掉最旧的。
+ * 无痕标签不写这里（0.3.2 接无痕时直接不调用 record）。
  */
 class HistoryStore(context: Context) {
 
-    private val file = File(context.filesDir, "history.json")
-    private val json = Json { ignoreUnknownKeys = true; prettyPrint = false }
+    private val dao = LumenDatabase.get(context.applicationContext).history()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     val items = mutableStateListOf<HistoryEntry>()
 
     init {
-        runCatching {
-            if (file.exists() && file.length() > 0) {
-                items.addAll(json.decodeFromString<List<HistoryEntry>>(file.readText()))
+        scope.launch {
+            dao.observe(MAX_ENTRIES).collect { rows ->
+                items.clear()
+                items.addAll(rows.map { HistoryEntry(it.url, it.title, it.visitedAt) })
             }
         }
     }
 
     fun record(url: String, title: String) {
         if (url.isBlank() || url == "about:blank" || url.startsWith("about:")) return
-        val entry = HistoryEntry(url, title.ifBlank { url }, System.currentTimeMillis())
-        val old = items.indexOfFirst { it.url == url }
-        if (old >= 0) items.removeAt(old)
-        items.add(0, entry)
-        while (items.size > MAX_ENTRIES) items.removeAt(items.lastIndex)
-        persist()
+        scope.launch {
+            dao.upsert(
+                HistoryEntity(
+                    url = url,
+                    title = title.ifBlank { url },
+                    visitedAt = System.currentTimeMillis(),
+                ),
+            )
+            dao.pruneTo(MAX_ENTRIES)
+        }
     }
 
     fun clear() {
-        items.clear()
-        persist()
+        scope.launch { dao.clear() }
     }
 
     fun remove(url: String) {
-        if (items.removeAll { it.url == url }) persist()
-    }
-
-    private fun persist() {
-        runCatching { file.writeText(json.encodeToString(items.toList())) }
+        scope.launch { dao.delete(url) }
     }
 
     private companion object {
