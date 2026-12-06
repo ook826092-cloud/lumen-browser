@@ -165,10 +165,10 @@ jobs:
           BT="$ANDROID_HOME/build-tools/37.0.0"
           APK=$(ls out/*.apk | head -n 1)
           "$BT/apksigner" verify --verbose --print-certs "$APK" | tee out/signature-report.txt
-          grep -q "Verified using v1 scheme (JAR signing): true" out/signature-report.txt
+          # minSdk 26 时 apksigner 不校验 v1（JAR 签名），只会打印 false，不代表签名有问题
           grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" out/signature-report.txt
           grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" out/signature-report.txt
-          echo "v1 / v2 / v3 签名全部通过，且已按 16KB 页对齐。"
+          echo "v2 / v3 签名通过，已按 16KB 页对齐。"
 
       # ───────────────────────── 更新日志 ─────────────────────────
       # 从 CHANGELOG.md 里抽当前版本那一节，作为 Release 说明。
