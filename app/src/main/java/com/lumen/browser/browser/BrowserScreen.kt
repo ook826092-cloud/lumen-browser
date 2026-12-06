@@ -160,6 +160,23 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
 
     val geckoView = remember { GeckoView(context) }
     val coverColor = MaterialTheme.colorScheme.background.toArgbCompat()
+
+    /**
+     * 抓当前标签的缩略图。
+     *
+     * 关键限制：`capturePixels` 在 **GeckoView** 上，不在 GeckoSession 上，
+     * 一个 GeckoView 又只能挂一个 session——所以只有"当前显示的标签"能抓。
+     * 对应的做法是切走之前先给旧标签留一张，切回来就还是真截图；见下面 select 的地方。
+     */
+    fun grabThumb(target: BrowserTab) {
+        if (target.state.showStart && target.state.url.isBlank()) return
+        runCatching {
+            geckoView.capturePixels().accept(
+                { bmp -> if (bmp != null) target.state.thumb = scaleThumb(bmp) },
+                { /* 抓不到就留着旧的 */ },
+            )
+        }
+    }
     // setSession 只在切标签时挂一次，绝不能放 SideEffect（每次重组都跑会把内核重挂）
     DisposableEffect(tab.id) {
         geckoView.setSession(tab.session)
@@ -185,6 +202,8 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
         } else {
             kotlinx.coroutines.delay(260)
             settled = true
+            // 页面落定后留一张缩略图，标签墙打开时就有真图，不用等
+            grabThumb(tab)
         }
     }
 
@@ -272,7 +291,13 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
                 when (panel) {
                     Panel.TABS -> TabsPanel(
                         tabs = tabs,
-                        onSelect = { index -> tabs.select(index); panel = Panel.NONE },
+                        onRefreshThumbs = { grabThumb(tab) },
+                        onSelect = { index ->
+                            // 切走之前先给当前标签留一张，回来还是真截图
+                            grabThumb(tab)
+                            tabs.select(index)
+                            panel = Panel.NONE
+                        },
                         onNew = { tabs.newTab(); panel = Panel.NONE },
                         onClose = { index -> tabs.closeTab(index) },
                         onDismiss = { panel = Panel.NONE },
@@ -784,23 +809,42 @@ private fun LumenAlert(
 
 // ───────────────────────── 小工具 ─────────────────────────
 
+/**
+ * 内核给的长按元素 → 我们自己的长按目标。
+ *
+ * 注意：这一版内核只暴露 TYPE_IMAGE / TYPE_VIDEO / TYPE_AUDIO 三个常量，
+ * 没有 TYPE_LINK，链接靠 `linkUri` 是否为空来判断——反而更可靠，
+ * 因为长按一张同时是链接的图片时，linkUri 和 srcUri 都有值，优先当链接处理。
+ */
 private fun GeckoSession.ContentDelegate.ContextElement.toTarget(): LongPressTarget? {
-    val t = type
-    return when {
-        t == GeckoSession.ContentDelegate.ContextElement.TYPE_LINK && !linkUri.isNullOrBlank() ->
+    val kind = when (type) {
+        GeckoSession.ContentDelegate.ContextElement.TYPE_IMAGE -> LinkKind.IMAGE
+        GeckoSession.ContentDelegate.ContextElement.TYPE_VIDEO -> LinkKind.VIDEO
+        else -> if (!linkUri.isNullOrBlank()) LinkKind.LINK else LinkKind.TEXT
+    }
+    return when (kind) {
+        LinkKind.LINK ->
             LongPressTarget(LinkKind.LINK, linkUri, linkText, title)
 
-        t == GeckoSession.ContentDelegate.ContextElement.TYPE_IMAGE && !srcUri.isNullOrBlank() ->
-            LongPressTarget(LinkKind.IMAGE, srcUri, null, altText ?: title)
+        LinkKind.IMAGE ->
+            LongPressTarget(LinkKind.IMAGE, srcUri ?: linkUri, null, altText ?: title)
 
-        t == GeckoSession.ContentDelegate.ContextElement.TYPE_VIDEO && !srcUri.isNullOrBlank() ->
-            LongPressTarget(LinkKind.VIDEO, srcUri, null, title)
+        LinkKind.VIDEO ->
+            LongPressTarget(LinkKind.VIDEO, srcUri ?: linkUri, null, title)
 
-        else -> {
+        LinkKind.TEXT -> {
             val text = linkText?.takeIf { it.isNotBlank() } ?: title?.takeIf { it.isNotBlank() }
             if (text == null) null else LongPressTarget(LinkKind.TEXT, null, text, null)
         }
     }
+}
+
+/** 缩略图统一缩到 480 宽（candy 的量级：够 2 列网格看，也不至于吃掉几百兆）。 */
+private fun scaleThumb(src: android.graphics.Bitmap): android.graphics.Bitmap {
+    val targetW = 480
+    if (src.width <= targetW) return src
+    val h = (src.height.toFloat() * targetW / src.width).toInt().coerceAtLeast(1)
+    return android.graphics.Bitmap.createScaledBitmap(src, targetW, h, true)
 }
 
 private fun copyToClipboard(context: Context, text: String) {

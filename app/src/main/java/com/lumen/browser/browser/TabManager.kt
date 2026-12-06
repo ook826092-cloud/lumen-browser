@@ -68,8 +68,6 @@ class BrowserTab(
                 state.firstPaint = true
                 if (success && state.url.isNotBlank()) {
                     history.record(state.url, state.title)
-                    // 页面落定后顺手抓一张缩略图，标签墙打开时就不必等
-                    captureThumb()
                 }
             }
 
@@ -178,9 +176,10 @@ class BrowserTab(
                 screenX: Int,
                 screenY: Int,
                 element: GeckoSession.ContentDelegate.ContextElement,
-            ): GeckoResult<GeckoSession.ContentDelegate.ContextElement>? {
+            ) {
+                // 这一版的内核里 onContextMenu 返回 void：它只负责通知，菜单由 App 画。
+                // 所以这里把元素原样交给上层，由 LinkSheet 决定给哪几条动作。
                 onLongPress(element)
-                return null
             }
         }
 
@@ -218,35 +217,6 @@ class BrowserTab(
                 { /* 抓不到就算了 */ },
             )
         }
-    }
-
-    /**
-     * 抓一张标签墙用的缩略图。
-     *
-     * 原图是整屏像素，几十张标签一起存会吃掉几百兆；按宽度 480 缩一遍
-     * （candy 的规则也是这个量级），既够 2 列网格看，也不至于糊。
-     */
-    fun captureThumb() {
-        if (state.showStart && state.url.isBlank()) {
-            state.thumb = null
-            return
-        }
-        runCatching {
-            session.capturePixels().accept(
-                { bitmap ->
-                    if (bitmap == null) return@accept
-                    state.thumb = scaleThumb(bitmap)
-                },
-                { /* 抓不到留占位 */ },
-            )
-        }
-    }
-
-    private fun scaleThumb(src: android.graphics.Bitmap): android.graphics.Bitmap {
-        val targetW = 480
-        if (src.width <= targetW) return src
-        val h = (src.height.toFloat() * targetW / src.width).toInt().coerceAtLeast(1)
-        return android.graphics.Bitmap.createScaledBitmap(src, targetW, h, true)
     }
 
     fun close() {

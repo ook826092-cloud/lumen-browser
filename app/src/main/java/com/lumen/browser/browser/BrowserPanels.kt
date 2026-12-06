@@ -127,6 +127,7 @@ internal fun PanelScaffold(
 @Composable
 fun TabsPanel(
     tabs: TabManager,
+    onRefreshThumbs: () -> Unit,
     onSelect: (Int) -> Unit,
     onNew: () -> Unit,
     onClose: (Int) -> Unit,
@@ -138,8 +139,8 @@ fun TabsPanel(
     val edge = if (cs.isDark) Color(0x1FFFFFFF) else Color(0x0F000000)
     val accent = cs.primary
 
-    // 每次进来都补抓一轮：有的页面加载完才长出来，之前那张可能是空的
-    LaunchedEffect(Unit) { tabs.tabs.forEach { it.captureThumb() } }
+    // 每次进来给当前这页补抓一张：有的页面加载完才长出来，之前那张可能是空的
+    LaunchedEffect(Unit) { onRefreshThumbs() }
 
     Column(
         Modifier
