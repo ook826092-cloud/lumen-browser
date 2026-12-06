@@ -25,6 +25,7 @@ coroutines = "1.10.2"
 
 # ——— UI ———
 miuix = "0.9.5-rc04"
+mochi = "0.3.0"
 coil = "3.6.3"
 
 # ——— 解析 / 抓取 ———
@@ -94,6 +95,8 @@ miuix-glass = { module = "top.yukonga.miuix.kmp:miuix-glass", version.ref = "miu
 miuix-blur = { module = "top.yukonga.miuix.kmp:miuix-blur", version.ref = "miuix" }
 miuix-material = { module = "top.yukonga.miuix.kmp:miuix-material", version.ref = "miuix" }
 miuix-squircle = { module = "top.yukonga.miuix.kmp:miuix-squircle", version.ref = "miuix" }
+mochi-compose = { module = "io.github.feice11:mochi-compose", version.ref = "mochi" }
+mochi-icons = { module = "io.github.feice11:mochi-icons", version.ref = "mochi" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 
 # ——— 解析 / 抓取 ———

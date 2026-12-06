@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -21,20 +20,11 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Tab
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -51,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.toArgb
@@ -65,7 +56,16 @@ import com.lumen.browser.core.net.RedirectGuard
 import com.lumen.browser.core.store.AppSettings
 import com.lumen.browser.core.store.BookmarkStore
 import com.lumen.browser.core.store.HistoryStore
+import kotlinx.collections.immutable.persistentListOf
 import org.mozilla.geckoview.GeckoView
+import ui.feice.mochi.basic.MochiBarGroup
+import ui.feice.mochi.basic.MochiBarGroupDropdownItem
+import ui.feice.mochi.basic.MochiBarGroupItem
+import ui.feice.mochi.basic.MochiBottomToolbar
+import ui.feice.mochi.basic.MochiItem
+import ui.feice.mochi.basic.MochiSkeleton
+import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.shape.MochiRoundedRectangle
 
 /** 当前覆盖在网页上的面板。 */
 private enum class Panel { NONE, TABS, BOOKMARKS, HISTORY, SETTINGS }
@@ -188,15 +188,9 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
             )
 
             if (!tab.state.showStart && !(tab.state.firstPaint && settled)) {
-                // 首帧未出：先用底色盖住内核，避免闪一下桌面版大字
-                Surface(
-                    color = MaterialTheme.colorScheme.background,
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(strokeWidth = 2.5.dp)
-                    }
-                }
+                // 首帧未出：骨架屏盖住内核，避免闪一下桌面版大字。
+                // 之前这里是纯白底 + 转圈，丑；现在画成"网页骨架"的样子，一道柔光慢慢扫过。
+                LoadingSkeleton()
             }
 
             if (tab.state.showStart) {
@@ -360,8 +354,11 @@ private fun AddressBar(
                 Icon(
                     imageVector = if (bookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
                     contentDescription = stringResource(R.string.menu_bookmarks),
-                    tint = if (bookmarked) MaterialTheme.colorScheme.primary
-                    else tint(state.url.isNotBlank()),
+                    tint = when {
+                        bookmarked -> MaterialTheme.colorScheme.primary
+                        state.url.isNotBlank() -> MaterialTheme.colorScheme.onSurface
+                        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+                    },
                 )
             }
         }
@@ -370,6 +367,13 @@ private fun AddressBar(
 
 // ───────────────────────── 底部工具栏 ─────────────────────────
 
+/**
+ * mochi 版底部工具栏：iOS 26 的胶囊按钮组。
+ *
+ * 注意：这里刻意不用 `MochiToolbarScaffold`（它会把整个页面录进离屏图层给玻璃取样），
+ * 网页是 GeckoView 的原生渲染面，录它轻则玻璃后面一团黑、重则渲染线程崩。
+ * 不提供取样来源时 mochi 自动回退纯色胶囊——形变、发光、弹簧这些手感全都在，只少一层模糊。
+ */
 @Composable
 private fun BottomToolbar(
     state: BrowserUiState,
@@ -386,34 +390,47 @@ private fun BottomToolbar(
 ) {
     var menuOpen by remember { mutableStateOf(false) }
 
-    Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 3.dp) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack, enabled = state.canBack) {
-                Icon(
-                    Icons.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.cd_back),
-                    tint = tint(state.canBack),
-                )
-            }
-            IconButton(onClick = onForward, enabled = state.canForward) {
-                Icon(
-                    Icons.Filled.ArrowForward,
-                    contentDescription = stringResource(R.string.cd_forward),
-                    tint = tint(state.canForward),
-                )
-            }
+    val menuItems = persistentListOf(
+        MochiItem(
+            label = stringResource(R.string.menu_home),
+            icon = { tint -> MochiIonicon("home", tint = tint, size = 20.dp) },
+        ),
+        MochiItem(
+            label = stringResource(R.string.menu_bookmarks),
+            icon = { tint -> MochiIonicon("bookmark", tint = tint, size = 20.dp) },
+        ),
+        MochiItem(
+            label = stringResource(R.string.menu_history),
+            icon = { tint -> MochiIonicon("time", tint = tint, size = 20.dp) },
+        ),
+        MochiItem(
+            label = stringResource(R.string.menu_settings),
+            icon = { tint -> MochiIonicon("cog", tint = tint, size = 20.dp) },
+        ),
+        MochiItem(
+            label = stringResource(R.string.menu_about),
+            icon = { tint -> MochiIonicon("information-circle", tint = tint, size = 20.dp) },
+        ),
+    )
 
-            // 标签页：图标 + 页数角标，Safari 的标签按钮也是带数字的
-            IconButton(onClick = onTabs) {
+    MochiBottomToolbar(edgeColor = Color.Transparent) {
+        // 左侧：前进后退一组
+        MochiBarGroup {
+            MochiBarGroupItem(onClick = onBack, enabled = state.canBack) {
+                MochiIonicon("chevron-back", contentDescription = stringResource(R.string.cd_back))
+            }
+            MochiBarGroupItem(onClick = onForward, enabled = state.canForward) {
+                MochiIonicon("chevron-forward", contentDescription = stringResource(R.string.cd_forward))
+            }
+        }
+
+        Spacer(Modifier.weight(1f))
+
+        // 右侧：标签 / 停止刷新 / 菜单 一组
+        MochiBarGroup {
+            MochiBarGroupItem(onClick = onTabs) {
                 Box {
-                    Icon(Icons.Filled.Tab, contentDescription = stringResource(R.string.cd_tabs))
+                    MochiIonicon("copy", contentDescription = stringResource(R.string.cd_tabs))
                     if (tabCount > 1) {
                         Text(
                             text = tabCount.toString(),
@@ -424,46 +441,79 @@ private fun BottomToolbar(
                     }
                 }
             }
-
-            IconButton(onClick = onReload) {
-                Icon(
-                    imageVector = if (state.loading) Icons.Filled.Close else Icons.Filled.Refresh,
-                    contentDescription = if (state.loading) stringResource(R.string.cd_stop) else stringResource(R.string.cd_reload),
+            MochiBarGroupItem(onClick = onReload) {
+                MochiIonicon(
+                    name = if (state.loading) "close" else "reload",
+                    contentDescription = if (state.loading) stringResource(R.string.cd_stop)
+                    else stringResource(R.string.cd_reload),
                 )
             }
-
-            Box {
-                IconButton(onClick = { menuOpen = true }) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.cd_more))
-                }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.menu_home)) },
-                        onClick = { menuOpen = false; onHome() },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.menu_bookmarks)) },
-                        onClick = { menuOpen = false; onBookmarks() },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.menu_history)) },
-                        onClick = { menuOpen = false; onHistory() },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.menu_settings)) },
-                        onClick = { menuOpen = false; onSettings() },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.menu_about)) },
-                        onClick = { menuOpen = false; onAbout() },
-                    )
-                }
+            MochiBarGroupDropdownItem(
+                expanded = menuOpen,
+                onExpandedChange = { menuOpen = it },
+                items = menuItems,
+                onItemClick = { index ->
+                    menuOpen = false
+                    when (index) {
+                        0 -> onHome()
+                        1 -> onBookmarks()
+                        2 -> onHistory()
+                        3 -> onSettings()
+                        4 -> onAbout()
+                    }
+                },
+            ) {
+                MochiIonicon("ellipsis-vertical", contentDescription = stringResource(R.string.cd_more))
             }
         }
     }
 }
 
+// ───────────────────────── 加载骨架屏 ─────────────────────────
+
+/**
+ * 页面加载占位：模仿一张网页的排版（大标题 + 头图 + 几行正文），
+ * 灰块上一道柔光慢慢扫过。干掉"纯白屏 + 转圈"。
+ */
 @Composable
-private fun tint(enabled: Boolean) =
-    if (enabled) MaterialTheme.colorScheme.onSurface
-    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+private fun LoadingSkeleton() {
+    Surface(
+        color = MaterialTheme.colorScheme.background,
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp, vertical = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            // 站点名 / 大标题
+            MochiSkeleton(loading = true, modifier = Modifier.fillMaxWidth(0.55f)) {
+                Box(Modifier.fillMaxWidth().height(26.dp))
+            }
+            // 头图
+            MochiSkeleton(
+                loading = true,
+                modifier = Modifier.fillMaxWidth(),
+                shape = MochiRoundedRectangle(14.dp),
+            ) {
+                Box(Modifier.fillMaxWidth().height(180.dp))
+            }
+            // 正文行：一行比一行短，更像真实排版
+            listOf(1f, 0.92f, 0.96f, 0.7f).forEach { width ->
+                MochiSkeleton(loading = true, modifier = Modifier.fillMaxWidth(width)) {
+                    Box(Modifier.fillMaxWidth().height(15.dp))
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            MochiSkeleton(loading = true, modifier = Modifier.fillMaxWidth(0.4f)) {
+                Box(Modifier.fillMaxWidth().height(22.dp))
+            }
+            listOf(1f, 0.88f, 0.6f).forEach { width ->
+                MochiSkeleton(loading = true, modifier = Modifier.fillMaxWidth(width)) {
+                    Box(Modifier.fillMaxWidth().height(15.dp))
+                }
+            }
+        }
+    }
+}

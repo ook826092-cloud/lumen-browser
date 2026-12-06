@@ -12,17 +12,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import com.lumen.browser.R
 import com.lumen.browser.core.store.Bookmark
 import com.lumen.browser.core.store.HistoryEntry
+import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.shape.MochiRoundedRectangle
 
 /**
  * 起始页。
@@ -80,16 +77,16 @@ fun StartPage(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(26.dp))
+                    .clip(MochiRoundedRectangle(26.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    Icons.Filled.Search,
-                    contentDescription = null,
+                MochiIonicon(
+                    name = "search",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
+                    size = 20.dp,
+                    contentDescription = null,
                 )
                 Spacer(Modifier.width(10.dp))
                 Box(Modifier.weight(1f)) {
@@ -164,7 +161,7 @@ fun StartPage(
                     Column(
                         Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(MochiRoundedRectangle(10.dp))
                             .clickable { onOpen(entry.url) }
                             .padding(vertical = 10.dp, horizontal = 4.dp),
                     ) {
@@ -195,7 +192,7 @@ private fun BookmarkTile(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(MochiRoundedRectangle(14.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -204,7 +201,7 @@ private fun BookmarkTile(
             modifier = Modifier
                 .aspectRatio(1f)
                 .fillMaxWidth(0.72f)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(MochiRoundedRectangle(16.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
