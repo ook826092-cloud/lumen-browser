@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.setValue
+import com.lumen.browser.core.download.DownloadSpec
 import com.lumen.browser.core.net.RedirectGuard
 import com.lumen.browser.core.store.AppSettings
 import com.lumen.browser.core.store.HistoryStore
@@ -12,6 +13,7 @@ import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSessionSettings
+import org.mozilla.geckoview.WebResponse
 
 /**
  * 一个标签页 = 一个 GeckoSession + 一份 UI 状态 + 一个重定向守卫。
@@ -25,6 +27,8 @@ class BrowserTab(
     private val settings: AppSettings,
     private val history: HistoryStore,
     private val onRedirectBlocked: (host: String, reason: RedirectGuard.BlockReason) -> Unit,
+    /** 内核认出"这是个下载"时回调，交给 DownloadManager 判断弹不弹 */
+    private val onExternalDownload: (DownloadSpec) -> Unit = {},
 ) {
 
     val state = BrowserUiState()
@@ -114,6 +118,37 @@ class BrowserTab(
                 state.firstPaintAt = android.os.SystemClock.elapsedRealtime()
                 state.firstPaint = true
             }
+
+            /**
+             * 内核处理不了这个响应（下载、附件、二进制文件）时会走这里。
+             *
+             * 注意：response.body 只在回调期间有效，必须立刻处理或关掉；
+             * 我们要断点续传，所以不用它给的数据流，只取元信息，自己重连。
+             */
+            override fun onExternalResponse(session: GeckoSession, response: WebResponse) {
+                val header = { name: String ->
+                    response.headers.entries.firstOrNull {
+                        it.key.equals(name, ignoreCase = true)
+                    }?.value
+                }
+                val disposition = header("Content-Disposition")
+                val mime = header("Content-Type")
+                val length = header("Content-Length")?.toLongOrNull() ?: -1L
+                val fileName = guessFileName(disposition, response.uri, mime)
+
+                // 把内核这条流放掉，别让页面挂着
+                runCatching { response.body?.close() }
+
+                onExternalDownload(
+                    DownloadSpec(
+                        url = response.uri,
+                        fileName = fileName,
+                        totalBytes = length,
+                        mime = mime,
+                        pageUrl = state.url.takeIf { it.isNotBlank() },
+                    ),
+                )
+            }
         }
 
         session.open(runtime)
@@ -170,6 +205,7 @@ class TabManager(
     private val settings: AppSettings,
     private val history: HistoryStore,
     private val onRedirectBlocked: (host: String, reason: RedirectGuard.BlockReason) -> Unit,
+    private val onExternalDownload: (DownloadSpec) -> Unit = {},
 ) {
 
     val tabs = mutableStateListOf<BrowserTab>()
@@ -186,7 +222,7 @@ class TabManager(
             val victim = tabs.indexOfFirst { it !== current }.takeIf { it >= 0 } ?: 0
             closeTab(victim)
         }
-        val tab = BrowserTab(nextId++, runtime, settings, history, onRedirectBlocked)
+        val tab = BrowserTab(nextId++, runtime, settings, history, onRedirectBlocked, onExternalDownload)
         tabs.add(tab)
         currentIndex = tabs.lastIndex
         return tab
@@ -217,4 +253,52 @@ class TabManager(
     private companion object {
         const val MAX_TABS = 12
     }
+}
+
+/**
+ * 从 Content-Disposition 里猜测文件名。
+ *
+ * 优先级：filename*=UTF-8''xxx > filename="xxx" > URL 最后一段 > 兜底名字。
+ * 都做一次百分号解码，因为中文文件名的 filename* 一定是编码过的。
+ */
+private fun guessFileName(disposition: String?, url: String, mime: String?): String {
+    disposition?.let { d ->
+        // RFC 5987 的 filename*=UTF-8''%E4%B8%AD%E6%96%87.pdf
+        val star = Regex("filename\\*\\s*=\\s*[^']*''([^;]+)", RegexOption.IGNORE_CASE)
+            .find(d)?.groupValues?.getOrNull(1)
+        if (!star.isNullOrBlank()) {
+            val decoded = runCatching { java.net.URLDecoder.decode(star.trim(), "UTF-8") }.getOrNull()
+            if (!decoded.isNullOrBlank()) return sanitizeName(decoded)
+        }
+        val plain = Regex("filename\\s*=\\s*\"?([^\";]+)\"?", RegexOption.IGNORE_CASE)
+            .find(d)?.groupValues?.getOrNull(1)
+        if (!plain.isNullOrBlank()) {
+            val decoded = runCatching { java.net.URLDecoder.decode(plain.trim(), "UTF-8") }.getOrNull()
+            return sanitizeName(decoded ?: plain.trim())
+        }
+    }
+
+    val last = url.substringBefore('#').substringBefore('?').trimEnd('/').substringAfterLast('/')
+    if (last.isNotBlank() && last.contains('.')) {
+        return sanitizeName(runCatching { java.net.URLDecoder.decode(last, "UTF-8") }.getOrDefault(last))
+    }
+
+    val ext = when {
+        mime?.contains("zip") == true -> ".zip"
+        mime?.contains("pdf") == true -> ".pdf"
+        mime?.contains("apk") == true -> ".apk"
+        mime?.contains("image") == true -> ".jpg"
+        mime?.contains("video") == true -> ".mp4"
+        else -> ".bin"
+    }
+    return "download_${System.currentTimeMillis()}$ext"
+}
+
+private fun sanitizeName(name: String): String {
+    val cleaned = name
+        .replace('/', '_')
+        .replace('\\', '_')
+        .replace("\u0000", "")
+        .trim()
+    return if (cleaned.isBlank()) "download_${System.currentTimeMillis()}.bin" else cleaned.take(120)
 }

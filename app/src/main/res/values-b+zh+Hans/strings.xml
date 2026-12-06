@@ -79,4 +79,11 @@
     <string name="start_privacy_empty">过去七天，没有发现跟踪器</string>
     <string name="tabs_done">完成</string>
     <string name="tabs_count">%1$d 个标签</string>
+    <string name="download_title">下载文件</string>
+    <string name="download_from">来源</string>
+    <string name="download_size">大小</string>
+    <string name="download_save_to">保存到</string>
+    <string name="download_unknown_size">未知大小</string>
+    <string name="download_start">下载</string>
+    <string name="download_cancel">取消</string>
 </resources>

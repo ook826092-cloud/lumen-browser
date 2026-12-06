@@ -61,6 +61,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.lumen.browser.BuildConfig
 import com.lumen.browser.R
 import com.lumen.browser.core.net.RedirectGuard
+import com.lumen.browser.core.download.DownloadManager
+import com.lumen.browser.core.download.DownloadSpec
 import com.lumen.browser.core.store.AppSettings
 import com.lumen.browser.core.store.BookmarkStore
 import com.lumen.browser.core.UrlDisplay
@@ -93,15 +95,27 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
     val bookmarks = remember { BookmarkStore(context) }
     val history = remember { HistoryStore(context) }
     val shortcuts = remember { ShortcutStore(context) }
+    val downloads = remember { DownloadManager(context) }
+    // remember 里捕获的是初始快照，用一个小盒子让回调读到最新的输入态
+    val typingRef = remember { mutableStateOf(false) }
 
     val tabs = remember {
-        TabManager(runtime, settings, history) { host, reason ->
-            val msg = when (reason) {
-                RedirectGuard.BlockReason.TOO_MANY -> context.getString(R.string.toast_redirect_too_many, host)
-                RedirectGuard.BlockReason.CROSS_SITE -> context.getString(R.string.toast_redirect_cross_site, host)
-            }
-            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-        }.also { it.newTab() }
+        TabManager(
+            runtime = runtime,
+            settings = settings,
+            history = history,
+            onRedirectBlocked = { host, reason ->
+                val msg = when (reason) {
+                    RedirectGuard.BlockReason.TOO_MANY -> context.getString(R.string.toast_redirect_too_many, host)
+                    RedirectGuard.BlockReason.CROSS_SITE -> context.getString(R.string.toast_redirect_cross_site, host)
+                }
+                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            },
+            onExternalDownload = { spec: DownloadSpec ->
+                // 规则 9：正在地址栏打字时先挂起，不弹
+                downloads.offer(spec, typing = typingRef.value)
+            },
+        ).also { it.newTab() }
     }
 
     val tab = tabs.current
@@ -133,6 +147,17 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
     BackHandler(enabled = searchMode) {
         searchMode = false
         searchQuery = ""
+    }
+
+    LaunchedEffect(searchMode) { typingRef.value = searchMode }
+
+    // 规则 2 / 10：页面导航走，把上一页挂着的待确认下载全部作废
+    var lastPageUrl by remember { mutableStateOf("") }
+    LaunchedEffect(tab.state.url) {
+        if (tab.state.url != lastPageUrl) {
+            downloads.dropPendingFor(lastPageUrl)
+            lastPageUrl = tab.state.url
+        }
     }
 
     val geckoView = remember { GeckoView(context) }
@@ -307,6 +332,73 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
             },
         )
     }
+    }
+
+    // 下载确认框：全局单例，输入态下不弹（规则 9）
+    // 下载完成/失败给一条提示（任务列表页 0.5 再做）
+    val latestTask = downloads.tasks.firstOrNull()
+    LaunchedEffect(latestTask?.status, latestTask?.id) {
+        when (latestTask?.status) {
+            com.lumen.browser.core.download.DownloadStatus.DONE ->
+                Toast.makeText(context, "下载完成：${latestTask.fileName}", Toast.LENGTH_SHORT).show()
+            com.lumen.browser.core.download.DownloadStatus.FAILED ->
+                Toast.makeText(context, "下载失败：${latestTask.fileName}", Toast.LENGTH_SHORT).show()
+            else -> Unit
+        }
+    }
+
+    val pendingDownload = if (searchMode || menuOpen) null else downloads.currentPrompt()
+    if (pendingDownload != null) {
+        AlertDialog(
+            onDismissRequest = { downloads.dismiss(pendingDownload) },
+            title = { Text(stringResource(R.string.download_title)) },
+            text = {
+                Column {
+                    Text(
+                        text = pendingDownload.fileName,
+                        style = MaterialTheme.typography.bodyLarge,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    val host = runCatching {
+                        android.net.Uri.parse(pendingDownload.url).host
+                    }.getOrNull().orEmpty()
+                    if (host.isNotBlank()) {
+                        Text(
+                            text = stringResource(R.string.download_from) + "  " + host,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    val sizeText = if (pendingDownload.totalBytes > 0) {
+                        formatBytes(pendingDownload.totalBytes)
+                    } else {
+                        stringResource(R.string.download_unknown_size)
+                    }
+                    Text(
+                        text = stringResource(R.string.download_size) + "  " + sizeText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = stringResource(R.string.download_save_to) + "  Download/Lumen",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { downloads.confirm(pendingDownload) }) {
+                    Text(stringResource(R.string.download_start))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { downloads.dismiss(pendingDownload) }) {
+                    Text(stringResource(R.string.download_cancel))
+                }
+            },
+        )
     }
 
     PageMenu(
@@ -598,4 +690,14 @@ private fun LoadingSkeleton() {
             }
         }
     }
+}
+
+/** 只给人看的大小，1024 进制，保留一位小数。 */
+private fun formatBytes(bytes: Long): String {
+    if (bytes < 1024) return "$bytes B"
+    val kb = bytes / 1024.0
+    if (kb < 1024) return String.format("%.1f KB", kb)
+    val mb = kb / 1024.0
+    if (mb < 1024) return String.format("%.1f MB", mb)
+    return String.format("%.2f GB", mb / 1024.0)
 }

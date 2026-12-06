@@ -76,4 +76,11 @@
     <string name="start_privacy_empty">Aucun traqueur ces 7 derniers jours</string>
     <string name="tabs_done">Terminé</string>
     <string name="tabs_count">%1$d onglets</string>
+    <string name="download_title">Télécharger le fichier</string>
+    <string name="download_from">Depuis</string>
+    <string name="download_size">Taille</string>
+    <string name="download_save_to">Enregistrer dans</string>
+    <string name="download_unknown_size">Taille inconnue</string>
+    <string name="download_start">Télécharger</string>
+    <string name="download_cancel">Annuler</string>
 </resources>

@@ -76,4 +76,11 @@
     <string name="start_privacy_empty">За 7 дней трекеров не найдено</string>
     <string name="tabs_done">Готово</string>
     <string name="tabs_count">Вкладок: %1$d</string>
+    <string name="download_title">Скачать файл</string>
+    <string name="download_from">Источник</string>
+    <string name="download_size">Размер</string>
+    <string name="download_save_to">Сохранить в</string>
+    <string name="download_unknown_size">Размер неизвестен</string>
+    <string name="download_start">Скачать</string>
+    <string name="download_cancel">Отмена</string>
 </resources>

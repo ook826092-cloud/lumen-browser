@@ -76,4 +76,11 @@
     <string name="start_privacy_empty">지난 7일간 트래커가 없습니다</string>
     <string name="tabs_done">완료</string>
     <string name="tabs_count">탭 %1$d개</string>
+    <string name="download_title">파일 다운로드</string>
+    <string name="download_from">출처</string>
+    <string name="download_size">크기</string>
+    <string name="download_save_to">저장 위치</string>
+    <string name="download_unknown_size">크기 알 수 없음</string>
+    <string name="download_start">다운로드</string>
+    <string name="download_cancel">취소</string>
 </resources>

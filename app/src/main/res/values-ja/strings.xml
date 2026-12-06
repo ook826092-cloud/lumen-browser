@@ -76,4 +76,11 @@
     <string name="start_privacy_empty">過去 7 日間、トラッカーは見つかりません</string>
     <string name="tabs_done">完了</string>
     <string name="tabs_count">%1$d 個のタブ</string>
+    <string name="download_title">ファイルをダウンロード</string>
+    <string name="download_from">取得元</string>
+    <string name="download_size">サイズ</string>
+    <string name="download_save_to">保存先</string>
+    <string name="download_unknown_size">サイズ不明</string>
+    <string name="download_start">ダウンロード</string>
+    <string name="download_cancel">キャンセル</string>
 </resources>
