@@ -7,7 +7,9 @@ plugins {
 
 android {
     namespace = "com.lumen.browser"
+    // Android 37 起平台有小版本，Compose 1.13 要求 >= 37.1，直接顶到 37.2
     compileSdk = 37
+    compileSdkMinor = 2
     buildToolsVersion = "37.0.0"
 
     defaultConfig {

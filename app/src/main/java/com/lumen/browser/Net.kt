@@ -15,6 +15,7 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
 /** 一个域名测出来的最优节点。 */
@@ -152,12 +153,14 @@ class Net(private val context: Context) {
         val ips = resolveViaDoh(host)
         if (ips.isEmpty()) return null
         val candidates = ips.take(6)
-        val results = candidates.map { ip ->
-            async(Dispatchers.IO) {
-                val rtt = probe(host, ip)
-                if (rtt != null) Node(host, ip, rtt, System.currentTimeMillis()) else null
-            }
-        }.awaitAll().filterNotNull()
+        val results = coroutineScope {
+            candidates.map { ip ->
+                async(Dispatchers.IO) {
+                    val rtt = probe(host, ip)
+                    if (rtt != null) Node(host, ip, rtt, System.currentTimeMillis()) else null
+                }
+            }.awaitAll()
+        }.filterNotNull()
         return results.minByOrNull { it.rtt }
     }
 }

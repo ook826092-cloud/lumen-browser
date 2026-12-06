@@ -74,15 +74,11 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
             progressDelegate = object : GeckoSession.ProgressDelegate {
                 override fun onPageStart(session: GeckoSession, url: String) {
                     state.loading = true
-                    state.canBack = session.canGoBack()
-                    state.canForward = session.canGoForward()
                 }
 
                 override fun onPageStop(session: GeckoSession, success: Boolean) {
                     state.loading = false
                     state.progress = 0
-                    state.canBack = session.canGoBack()
-                    state.canForward = session.canGoForward()
                 }
 
                 override fun onProgressChange(session: GeckoSession, progress: Int) {
@@ -91,11 +87,25 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
             }
 
             navigationDelegate = object : GeckoSession.NavigationDelegate {
-                override fun onLocationChange(session: GeckoSession, url: String?) {
+                override fun onLocationChange(
+                    session: GeckoSession,
+                    url: String?,
+                    perms: MutableList<GeckoSession.PermissionDelegate.ContentPermission>,
+                    hasUserGesture: Boolean,
+                ) {
                     if (url.isNullOrBlank()) return
                     state.url = url
                     // 用户正在敲地址栏时别抢输入框
                     if (!state.editing) state.input = url
+                }
+
+                // GeckoView 161 起，前进/后退能力只能从回调拿，session 上没有 canGoBack()
+                override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) {
+                    state.canBack = canGoBack
+                }
+
+                override fun onCanGoForward(session: GeckoSession, canGoForward: Boolean) {
+                    state.canForward = canGoForward
                 }
             }
 
