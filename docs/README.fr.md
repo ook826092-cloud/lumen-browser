@@ -43,6 +43,7 @@ Le premier jalon (M0) est volontairement modeste : **il s'installe, il s'ouvre, 
 | Bibliothèque PDF / EPUB | ⬜ M8 |
 | Traduction (Bergamot local) | ⬜ M9 |
 | Localisation (EN / ZH-CN / ZH-TW / RU / FR / JA / KO) | 🟡 textes d'interface faits, le reste en M9 |
+| Gestionnaire de mots de passe (coffre chiffré local + remplissage auto) | ⬜ M11 |
 
 Légende : ⬜ à venir · 🟡 en cours · 🔵 partiel · ✅ terminé
 

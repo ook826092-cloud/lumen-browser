@@ -43,6 +43,7 @@ The first milestone (M0) is deliberately modest: **it installs, it opens, it bro
 | PDF / EPUB bookshelf | ⬜ M8 |
 | Translation (local Bergamot) | ⬜ M9 |
 | Localization (EN / ZH-CN / ZH-TW / RU / FR / JA / KO) | 🟡 UI strings done, M9 completes the rest |
+| Password manager (encrypted local vault + system autofill) | ⬜ M11 |
 
 Legend: ⬜ not started · 🟡 in progress · 🔵 partial · ✅ done
 
