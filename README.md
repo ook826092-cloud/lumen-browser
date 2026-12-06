@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/icon-256.png" width="128" alt="Lumen 图标" />
+
 # Lumen · 流光
 
 **一个 Safari 风格的 Android 浏览器，内核用 Firefox 同款 GeckoView**
