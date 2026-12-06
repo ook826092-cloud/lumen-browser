@@ -1,0 +1,106 @@
+name: Build Release APK
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK components
+        run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.9.3'
+
+      - name: Configure signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "${KEYSTORE_BASE64:-}" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/lumen-release.jks"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/lumen-release.jks" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "SIGN_LABEL=official" >> "$GITHUB_ENV"
+            echo "已检测到正式 keystore，使用 Lumen 签名。"
+          else
+            echo "未配置 keystore，生成临时测试签名（仅用于安装测试，不能覆盖升级）。"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/ci-test.jks" \
+              -alias lumen -keyalg RSA -keysize 2048 -validity 30 \
+              -storepass citest123 -keypass citest123 \
+              -dname "CN=Lumen CI Test, O=Lumen, C=CN"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/ci-test.jks" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASSWORD=citest123" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=lumen" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=citest123" >> "$GITHUB_ENV"
+            echo "SIGN_LABEL=test" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build release
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Collect APK
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          SRC=$(find app/build/outputs/apk/release -name '*.apk' | head -n 1)
+          if [ -z "$SRC" ]; then echo "没有找到 APK"; exit 1; fi
+          NAME="Lumen-${GITHUB_REF_NAME//\//-}-${SIGN_LABEL}.apk"
+          cp "$SRC" "out/$NAME"
+          echo "APK_NAME=$NAME" >> "$GITHUB_ENV"
+          ls -lh out
+
+      - name: Verify signature schemes
+        if: env.SIGN_LABEL == 'official'
+        run: |
+          set -euo pipefail
+          APK=$(ls out/*.apk | head -n 1)
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify \
+            --verbose --print-certs "$APK" | tee out/signature-report.txt
+          grep -q "Verified using v1 scheme (JAR signing): true" out/signature-report.txt
+          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" out/signature-report.txt
+          grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" out/signature-report.txt
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumen-release-apk
+          path: |
+            out/*.apk
+            out/signature-report.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*.apk
+          generate_release_notes: true
