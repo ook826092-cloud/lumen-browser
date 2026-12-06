@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import com.lumen.browser.core.search.CustomEngine
 import com.lumen.browser.core.search.SearchEngines
 import com.lumen.browser.core.search.SearchProvider
+import kotlinx.coroutines.launch
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
