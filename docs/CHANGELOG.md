@@ -11,6 +11,13 @@ GitHub Actions 会用 `## [版本号]` 这一节的内容作为 Release 说明�
 
 ---
 
+## [0.2.6-alpha01] - 2026-12-06
+
+### 变更
+
+- **目标版本升到 Android 17（API 37）**：`targetSdk 36 → 37`，与 `compileSdk 37.2` 对齐
+- 顺带享受 API 37 的强制 edge-to-edge、16KB 页对齐等新基线；minSdk 仍是 26，老机器照装
+
 ## [0.2.5-alpha01] - 2026-12-06
 
 ### 修复

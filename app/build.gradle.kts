@@ -15,9 +15,10 @@ android {
     defaultConfig {
         applicationId = "com.lumen.browser"
         minSdk = 26
-        targetSdk = 36
-        versionCode = 7
-        versionName = "0.2.5-alpha01"
+        // Android 17（API 37）：裁剪行为、16KB 页、edge-to-edge 强制都由这个目标版本生效
+        targetSdk = 37
+        versionCode = 8
+        versionName = "0.2.6-alpha01"
 
         vectorDrawables.useSupportLibrary = true
 
