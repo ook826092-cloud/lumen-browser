@@ -3,6 +3,7 @@ package com.lumen.browser.browser
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -41,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
@@ -58,14 +61,15 @@ import com.lumen.browser.core.store.BookmarkStore
 import com.lumen.browser.core.store.HistoryStore
 import kotlinx.collections.immutable.persistentListOf
 import org.mozilla.geckoview.GeckoView
-import ui.feice.mochi.basic.MochiBarGroup
-import ui.feice.mochi.basic.MochiBarGroupDropdownItem
-import ui.feice.mochi.basic.MochiBarGroupItem
-import ui.feice.mochi.basic.MochiBottomToolbar
+import ui.feice.mochi.basic.MochiBadge
+import ui.feice.mochi.basic.MochiBarIconButton
+import ui.feice.mochi.basic.MochiBarIconDropdown
 import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.MochiSkeleton
 import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.MochiRoundedRectangle
+import ui.feice.mochi.theme.MochiTheme
 
 /** 当前覆盖在网页上的面板。 */
 private enum class Panel { NONE, TABS, BOOKMARKS, HISTORY, SETTINGS }
@@ -244,21 +248,23 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
 
                 Panel.NONE -> Unit
             }
-        }
 
-        BottomToolbar(
-            state = tab.state,
-            tabCount = tabs.tabs.size,
-            onBack = { tab.session.goBack() },
-            onForward = { tab.session.goForward() },
-            onTabs = { panel = Panel.TABS },
-            onReload = { tab.reloadOrStop() },
-            onHome = { tab.goHome() },
-            onBookmarks = { panel = Panel.BOOKMARKS },
-            onHistory = { panel = Panel.HISTORY },
-            onSettings = { panel = Panel.SETTINGS },
-            onAbout = { aboutOpen = true },
-        )
+            // 悬浮栏：压在网页之上，不占页面高度
+            FloatingBar(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                state = tab.state,
+                tabCount = tabs.tabs.size,
+                onBack = { tab.session.goBack() },
+                onForward = { tab.session.goForward() },
+                onTabs = { panel = Panel.TABS },
+                onReload = { tab.reloadOrStop() },
+                onHome = { tab.goHome() },
+                onBookmarks = { panel = Panel.BOOKMARKS },
+                onHistory = { panel = Panel.HISTORY },
+                onSettings = { panel = Panel.SETTINGS },
+                onAbout = { aboutOpen = true },
+            )
+        }
     }
 
     if (aboutOpen) {
@@ -365,23 +371,25 @@ private fun AddressBar(
     }
 }
 
-// ───────────────────────── 底部工具栏 ─────────────────────────
+// ───────────────────────── 底部悬浮栏 ─────────────────────────
 
 /**
- * mochi 版底部工具栏：iOS 26 的胶囊按钮组。
+ * 底部悬浮胶囊 + 独立圆钮（照 Safari / mochi 标签栏的形制）。
  *
- * 注意：这里刻意不用 `MochiToolbarScaffold`（它会把整个页面录进离屏图层给玻璃取样），
- * 网页是 GeckoView 的原生渲染面，录它轻则玻璃后面一团黑、重则渲染线程崩。
- * 不提供取样来源时 mochi 自动回退纯色胶囊——形变、发光、弹簧这些手感全都在，只少一层模糊。
+ * 左边一颗胶囊装四个常用动作（后退、前进、书签、菜单），右边单独一颗圆钮管标签页，
+ * 标签数大于 1 时右上角挂红色角标。整条浮在网页上方，不占页面高度。
+ *
+ * 依旧不能把 GeckoView 当玻璃取样源（离屏录制会崩渲染机），所以胶囊是纯色 + 投影，
+ * 不用 `MochiToolbarScaffold`。
  */
 @Composable
-private fun BottomToolbar(
+private fun FloatingBar(
+    modifier: Modifier = Modifier,
     state: BrowserUiState,
     tabCount: Int,
     onBack: () -> Unit,
     onForward: () -> Unit,
     onTabs: () -> Unit,
-    onReload: () -> Unit,
     onHome: () -> Unit,
     onBookmarks: () -> Unit,
     onHistory: () -> Unit,
@@ -389,6 +397,9 @@ private fun BottomToolbar(
     onAbout: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    val barColor = MochiTheme.colorScheme.run {
+        if (isDark) surfaceContainerHigh else surfaceContainerLowest
+    }
 
     val menuItems = persistentListOf(
         MochiItem(
@@ -413,42 +424,32 @@ private fun BottomToolbar(
         ),
     )
 
-    MochiBottomToolbar(edgeColor = Color.Transparent) {
-        // 左侧：前进后退一组
-        MochiBarGroup {
-            MochiBarGroupItem(onClick = onBack, enabled = state.canBack) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // 主胶囊：四个动作
+        Row(
+            modifier = Modifier
+                .height(56.dp)
+                .shadow(elevation = 10.dp, shape = MochiCapsule, clip = false)
+                .background(barColor, MochiCapsule)
+                .padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MochiBarIconButton(onClick = onBack, enabled = state.canBack) {
                 MochiIonicon("chevron-back", contentDescription = stringResource(R.string.cd_back))
             }
-            MochiBarGroupItem(onClick = onForward, enabled = state.canForward) {
+            MochiBarIconButton(onClick = onForward, enabled = state.canForward) {
                 MochiIonicon("chevron-forward", contentDescription = stringResource(R.string.cd_forward))
             }
-        }
-
-        Spacer(Modifier.weight(1f))
-
-        // 右侧：标签 / 停止刷新 / 菜单 一组
-        MochiBarGroup {
-            MochiBarGroupItem(onClick = onTabs) {
-                Box {
-                    MochiIonicon("copy", contentDescription = stringResource(R.string.cd_tabs))
-                    if (tabCount > 1) {
-                        Text(
-                            text = tabCount.toString(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.align(Alignment.Center),
-                        )
-                    }
-                }
+            MochiBarIconButton(onClick = onBookmarks) {
+                MochiIonicon("bookmark", contentDescription = stringResource(R.string.menu_bookmarks))
             }
-            MochiBarGroupItem(onClick = onReload) {
-                MochiIonicon(
-                    name = if (state.loading) "close" else "reload",
-                    contentDescription = if (state.loading) stringResource(R.string.cd_stop)
-                    else stringResource(R.string.cd_reload),
-                )
-            }
-            MochiBarGroupDropdownItem(
+            MochiBarIconDropdown(
                 expanded = menuOpen,
                 onExpandedChange = { menuOpen = it },
                 items = menuItems,
@@ -465,6 +466,25 @@ private fun BottomToolbar(
             ) {
                 MochiIonicon("ellipsis-vertical", contentDescription = stringResource(R.string.cd_more))
             }
+        }
+
+        Spacer(Modifier.weight(1f))
+
+        // 独立圆钮：标签页
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .shadow(elevation = 10.dp, shape = CircleShape, clip = false)
+                .background(barColor, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            MochiBarIconButton(onClick = onTabs) {
+                MochiIonicon("albums", contentDescription = stringResource(R.string.cd_tabs))
+            }
+            MochiBadge(
+                text = if (tabCount > 1) tabCount.toString() else null,
+                modifier = Modifier.align(Alignment.TopEnd),
+            )
         }
     }
 }

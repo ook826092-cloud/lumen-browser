@@ -17,8 +17,8 @@ android {
         minSdk = 26
         // Android 17（API 37）：裁剪行为、16KB 页、edge-to-edge 强制都由这个目标版本生效
         targetSdk = 37
-        versionCode = 11
-        versionName = "0.3.0-alpha01"
+        versionCode = 12
+        versionName = "0.3.1-alpha01"
 
         vectorDrawables.useSupportLibrary = true
 
