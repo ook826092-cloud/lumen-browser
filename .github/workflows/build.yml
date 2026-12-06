@@ -142,7 +142,7 @@ jobs:
           set -euo pipefail
           BT="$ANDROID_HOME/build-tools/37.0.0"
           APK=$(ls out/*.apk | head -n 1)
-          "$BT/zipalign" -p -f -P 16 4 "$APK" out/aligned.apk
+          "$BT/zipalign" -f -P 16 4 "$APK" out/aligned.apk
           "$BT/apksigner" sign \
             --ks "$KEYSTORE_PATH" \
             --ks-pass "pass:$KEYSTORE_PASSWORD" \
