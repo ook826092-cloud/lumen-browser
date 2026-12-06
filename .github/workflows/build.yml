@@ -135,18 +135,40 @@ jobs:
           echo "size=$SIZE" >> "$GITHUB_OUTPUT"
           ls -lh out
 
+      # 统一重签名：先 16KB 对齐，再用同一把 key 签 v1 + v2 + v3，
+      # 避免 AGP 在高 minSdk 下跳过 v1 导致部分安装器拒装。
+      - name: Re-align and re-sign
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/37.0.0"
+          APK=$(ls out/*.apk | head -n 1)
+          "$BT/zipalign" -p -f -P 16 4 "$APK" out/aligned.apk
+          "$BT/apksigner" sign \
+            --ks "$KEYSTORE_PATH" \
+            --ks-pass "pass:$KEYSTORE_PASSWORD" \
+            --key-pass "pass:$KEY_PASSWORD" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --min-sdk-version 26 \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --v4-signing-enabled false \
+            --out out/signed.apk out/aligned.apk
+          mv out/signed.apk "$APK"
+          rm -f out/aligned.apk
+          ls -lh out
+
       - name: Verify signature schemes
         if: env.SIGN_LABEL == 'official'
         run: |
           set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/37.0.0"
           APK=$(ls out/*.apk | head -n 1)
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify \
-            --verbose --print-certs "$APK" | tee out/signature-report.txt
-          # minSdk 26，v1 (JAR) 已非必需，AGP 对高 minSdk 默认不签 v1，只校验 v2 / v3
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee out/signature-report.txt
+          grep -q "Verified using v1 scheme (JAR signing): true" out/signature-report.txt
           grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" out/signature-report.txt
           grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" out/signature-report.txt
-          grep -E "Verified using v1 scheme" out/signature-report.txt || true
-          echo "v2 / v3 签名验证通过。"
+          echo "v1 / v2 / v3 签名全部通过，且已按 16KB 页对齐。"
 
       # ───────────────────────── 更新日志 ─────────────────────────
       # 从 CHANGELOG.md 里抽当前版本那一节，作为 Release 说明。
