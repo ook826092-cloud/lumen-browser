@@ -1432,6 +1432,103 @@ data class VaultMeta(
 
 ---
 
+
+## 5.16 用户脚本（油猴）：自动识别 + 一键收藏（P0）
+
+你在用 Edge 时顺手提的："自动识别油猴脚本，保存到用户脚本里。"这是个完整功能块，写死如下。
+
+### 5.16.1 一句话
+
+浏览器认出"这是一个油猴脚本"时，不弹下载，弹**安装脚本**框；确认后存进"我的脚本"库，按脚本声明的规则在对应网页上自动跑起来。
+
+### 5.16.2 什么时候算"油猴脚本"（识别规则）
+
+命中任意一条就识别，按可信度排序：
+
+| # | 信号 | 说明 |
+| --- | --- | --- |
+| 1 | URL 以 `.user.js` 结尾 | GreasyFork、OpenUserJS、GitHub raw 的标准约定，最强信号 |
+| 2 | 内容里有 `==UserScript==` 元数据块 | 打开的是纯文本 JS 且头部有这个注释块，即使 URL 不是 .user.js（很多脚本走重命名链接） |
+| 3 | 已知脚本站点 | greasyfork.org / openuserjs.org / sleazyfork.org 的脚本详情页，提取页面上的"安装"直链 |
+| 4 | `Content-Type: application/javascript` + 元数据块 | 从下载响应头判定（对应 5.4.1 的 onDownloadStart，先过一遍脚本识别再走下载） |
+| 5 | 用户手动 | 菜单"添加用户脚本"，粘贴代码或链接 |
+
+**与 5.4.1 的衔接（重要）**：`.user.js` 的下载**不走下载弹窗**，走安装脚本弹窗。识别优先级高于下载：先判脚本，不是脚本才下载。
+
+### 5.16.3 安装弹窗（元数据要摊开给人看）
+
+脚本能改任何网页，装之前必须让人看清楚。弹窗内容：
+
+```
+┌──────────────────────────────┐
+│ 🧩 安装用户脚本？             │
+│                              │
+│ 网页全屏助手                   │
+│ v2.1.0   作者：xxx            │
+│ 去掉各大视频站的黑边，全屏铺满。  │
+│                              │
+│ 将在这些网站上运行：            │
+│   *://*.youtube.com/*         │
+│   *://*.bilibili.com/*        │
+│ 申请的权限：跨域请求、存储       │
+│ 来源：greasyfork.org          │
+│                              │
+│ [查看源码]      [取消] [安装]  │
+└──────────────────────────────┘
+```
+
+- 匹配规则（@match/@include）和权限（@grant）必须列出，不许折叠；
+- "查看源码"点开全文可搜索，装之前能审；
+- 冲突提示：已有同名脚本时显示"更新 v1.0 → v2.1"而不是装第二个。
+
+### 5.16.4 存哪：Room 表 + 脚本库页
+
+`user_scripts` 表：
+
+| 字段 | 说明 |
+| --- | --- |
+| id / name / version / namespace / description / author | 来自元数据块 |
+| matches / excludes / grants / requires | 规则与权限 |
+| source_url / update_url / download_url | 来源与更新地址 |
+| code | 脚本全文（Room 里存 TEXT） |
+| enabled | 总开关 |
+| installed_at / last_updated | 时间戳 |
+
+**脚本库页**（设置 → 用户脚本）：每条一行（图标 + 名字 + 版本 + 匹配网站数 + 开关），长按删除、点进详情可看源码/权限/手动更新/导出。列表顶部"从文件导入 / 粘贴代码添加"。
+
+### 5.16.5 怎么跑起来（注入与 GM 兼容层）
+
+- **注入时机**：`document-start`，用 GeckoView 的 content script 注入能力（WebExtension content script / userScripts 通道），按 @match 匹配的页面自动注入，@run-at 可选 document-start / document-end；
+- **GM 兼容层**：内置一个 shim，向脚本暴露 `GM_info / GM_getValue / GM_setValue / GM_deleteValue / GM_listValues / GM_addStyle / GM_addElement / GM_registerMenuCommand / GM_setClipboard / GM_xmlhttpRequest / GM_openInTab / GM_notification`，背后走消息桥接回宿主（存储进 Room 的 `script_storage` 表，键 = 脚本 id + key）；
+- **`GM_xmlhttpRequest` 是高危**（绕开跨域限制），默认弹一次授权："脚本 X 想要跨域访问 y.com"，可选"本次/始终"；
+- **存储隔离**：每个脚本一个命名空间，互相看不见；
+- **API 分级落地**：0.8 先做 GM_info / GM_getValue / GM_setValue / GM_addStyle / GM_registerMenuCommand / GM_setClipboard；0.9 补 GM_xmlhttpRequest（带授权）、GM_notification、GM_openInTab、GM_addElement。
+
+### 5.16.6 更新与安全
+
+- `@updateURL` 定时检查（Wi-Fi 下，7 天一次），有新版时脚本库页显示小红点，**不自动装**；
+- 脚本代码变更（更新）后重新过一遍安装弹窗的权限对比，新增 @grant 或扩大 @match 要标红提示；
+- 无痕模式：脚本默认不跑，可按脚本单独打开"允许在无痕运行"；
+- 单脚本崩溃不影响页面（注入失败只 console 报错 + 脚本库页该条标黄）；
+- 与 5.5.2 干扰元素消除不冲突：脚本先跑，干扰消除的选择器在其后。
+
+### 5.16.7 排期与验收
+
+| 阶段 | 内容 | 版本 |
+| --- | --- | --- |
+| 一 | 识别规则 1/2/4/5 + 安装弹窗 + 脚本库 + 基础 GM API 注入 | 0.8 |
+| 二 | GM_xmlhttpRequest 授权、更新检查、菜单命令面板、脚本库导入导出 | 0.9 |
+| 三 | 规则 3（脚本站点识别）、脚本商店（精选脚本列表） | 1.0 后 |
+
+验收：
+
+1. 打开任意 greasyfork 脚本的 `.user.js` 直链 → 弹安装框（不是下载框），元数据齐全；
+2. 安装后打开匹配网站 → 脚本生效；不匹配的网站不注入（console 里无痕迹）；
+3. 脚本库里关掉开关 → 立即停跑，刷新页面验证；
+4. 同名脚本再装 → 提示更新，不产生第二条；
+5. `GM_xmlhttpRequest` 首次调用 → 弹授权，拒绝后脚本该项功能失效但页面不挂；
+6. 无痕标签页打开匹配网站 → 脚本不跑（除非单独放行）。
+
 ## 6. UI / UX
 
 ### 6.1 风格
