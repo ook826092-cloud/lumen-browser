@@ -44,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -116,10 +117,12 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
     }
 
     val geckoView = remember { GeckoView(context) }
+    // SideEffect 里不能调 @Composable 取色，先取好再交给内核
+    val coverColor = MaterialTheme.colorScheme.background.toArgb()
     SideEffect {
         geckoView.setSession(tab.session)
         // 内核自带的遮罩：新文档开始绘制前，用底色盖住渲染面，接缝处不闪白/闪旧页
-        geckoView.coverUntilFirstPaint(MaterialTheme.colorScheme.background.toArgb())
+        geckoView.coverUntilFirstPaint(coverColor)
     }
 
     // 首帧之后再多盖 450ms：首帧常常是"没样式的骨架"，等 CSS 落定再揭幕
