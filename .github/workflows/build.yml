@@ -47,12 +47,12 @@ jobs:
           fi
           echo "sdkmanager = $SDKMGR"
           yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
-          "$SDKMGR" --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+          "$SDKMGR" --install "platforms;android-37" "build-tools;37.0.0" "platform-tools"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.14.3'
+          gradle-version: '9.9.3'
 
       # ───────────────────────── 版本号 ─────────────────────────
       # 版本号只有一个来源：app/build.gradle.kts 里的 versionName。
@@ -126,7 +126,7 @@ jobs:
         run: |
           set -euo pipefail
           APK=$(ls out/*.apk | head -n 1)
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify \
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify \
             --verbose --print-certs "$APK" | tee out/signature-report.txt
           grep -q "Verified using v1 scheme (JAR signing): true" out/signature-report.txt
           grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" out/signature-report.txt

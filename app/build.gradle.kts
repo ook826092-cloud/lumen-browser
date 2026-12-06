@@ -9,8 +9,8 @@ plugins {
 
 android {
     namespace = "com.lumen.browser"
-    compileSdk = 36
-    buildToolsVersion = "36.0.0"
+    compileSdk = 37
+    buildToolsVersion = "37.0.0"
 
     defaultConfig {
         applicationId = "com.lumen.browser"
