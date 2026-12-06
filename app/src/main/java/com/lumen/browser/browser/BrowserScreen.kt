@@ -259,7 +259,6 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
                 onBack = { tab.session.goBack() },
                 onForward = { tab.session.goForward() },
                 onTabs = { panel = Panel.TABS },
-                onReload = { tab.reloadOrStop() },
                 onHome = { tab.goHome() },
                 onBookmarks = { panel = Panel.BOOKMARKS },
                 onHistory = { panel = Panel.HISTORY },
@@ -413,7 +412,7 @@ private fun AddressBar(
 /**
  * 底部悬浮胶囊 + 独立圆钮（照 Safari / mochi 标签栏的形制）。
  *
- * 左边一颗胶囊装四个常用动作（后退、前进、书签、菜单），右边单独一颗圆钮管标签页，
+ * 左边一颗胶囊装四个动作（后退、前进、书签、菜单；刷新在顶栏），右边单独一颗圆钮管标签页，
  * 标签数大于 1 时右上角挂红色角标。整条浮在网页上方，不占页面高度。
  *
  * 依旧不能把 GeckoView 当玻璃取样源（离屏录制会崩渲染机），所以胶囊是纯色 + 投影，
@@ -427,7 +426,6 @@ private fun FloatingBar(
     onBack: () -> Unit,
     onForward: () -> Unit,
     onTabs: () -> Unit,
-    onReload: () -> Unit,
     onHome: () -> Unit,
     onBookmarks: () -> Unit,
     onHistory: () -> Unit,
@@ -475,7 +473,7 @@ private fun FloatingBar(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // 主胶囊：五个动作
+        // 主胶囊：四个动作（33.5 定稿）
         Row(
             modifier = Modifier
                 .height(56.dp)
@@ -491,25 +489,21 @@ private fun FloatingBar(
                 .padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            MochiBarIconButton(onClick = onBack, enabled = state.canBack) {
+            // 四个动作：后退 / 前进 / 书签 / 菜单。
+            // 刷新已经搬到顶栏（AddressBar 右侧），底栏不重复，点击区放大到 52dp。
+            MochiBarIconButton(onClick = onBack, enabled = state.canBack, modifier = Modifier.size(52.dp)) {
                 MochiIonicon("chevron-back", contentDescription = stringResource(R.string.cd_back))
             }
-            MochiBarIconButton(onClick = onForward, enabled = state.canForward) {
+            MochiBarIconButton(onClick = onForward, enabled = state.canForward, modifier = Modifier.size(52.dp)) {
                 MochiIonicon("chevron-forward", contentDescription = stringResource(R.string.cd_forward))
             }
-            MochiBarIconButton(onClick = onReload) {
-                MochiIonicon(
-                    name = if (state.loading) "close" else "reload",
-                    contentDescription = if (state.loading) stringResource(R.string.cd_stop)
-                    else stringResource(R.string.cd_reload),
-                )
-            }
-            MochiBarIconButton(onClick = onBookmarks) {
+            MochiBarIconButton(onClick = onBookmarks, modifier = Modifier.size(52.dp)) {
                 MochiIonicon("bookmark", contentDescription = stringResource(R.string.menu_bookmarks))
             }
             MochiBarIconDropdown(
                 expanded = menuOpen,
                 onExpandedChange = { menuOpen = it },
+                modifier = Modifier.size(52.dp),
                 items = menuItems,
                 onItemClick = { index ->
                     menuOpen = false

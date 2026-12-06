@@ -38,7 +38,7 @@ As of 0.3.1: **it installs, it opens, it browses — and your data survives rest
 | Floating capsule toolbar + standalone tab button | ✅ 0.3.1 |
 | Local database (Room / SQLite, six tables: bookmarks, history, engines, tabs, logs) | ✅ 0.3.1 |
 | Logging & backup core (run log, request log, retention rules, zip backup) | 🔵 Core done, UI in 0.4.0 |
-| UI rebuild (domain-only bar, search state, tab grid, reader mode) | 🟡 In progress for 0.4.0 |
+| UI rebuild (domain-only bar, search state, tab grid, reader mode) | 🟡 In progress for 0.4.0, 4-button bar landed |
 | Extensions (AMO store / local XPI / CRX conversion) | 🔵 Converter written, not wired |
 | Downloader (multi-thread, resume, BT / magnet) | ⬜ Planned 0.5 |
 | Video / post parsing & download (16 sites) | 🔵 Skeleton written |

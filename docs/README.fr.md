@@ -38,7 +38,7 @@ La raison est pratique : **GeckoView est le seul moteur Android qui prend en cha
 | Barre flottante en capsule + bouton d'onglets séparé | ✅ 0.3.1 |
 | Base locale (Room / SQLite, six tables) | ✅ 0.3.1 |
 | Cœur journaux et sauvegarde (journal, log requêtes, règles de rétention, zip) | 🔵 Cœur terminé, UI en 0.4.0 |
-| Refonte UI (domaine seul, état de recherche, grille d'onglets, mode lecture) | 🟡 En cours pour 0.4.0 |
+| Refonte UI (domaine seul, état de recherche, grille d'onglets, mode lecture) | 🟡 En cours pour 0.4.0, barre 4 boutons livrée |
 | Extensions (AMO / XPI local / conversion CRX) | 🔵 Convertisseur écrit, non branché |
 | Téléchargeur (multi-fils, reprise, BT / magnet) | ⬜ Prévu 0.5 |
 | Analyse et téléchargement vidéo / posts (16 sites) | 🔵 Ossature écrite |
