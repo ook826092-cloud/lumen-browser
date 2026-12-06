@@ -162,17 +162,25 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
     val coverColor = MaterialTheme.colorScheme.background.toArgbCompat()
 
     /**
-     * 抓当前标签的缩略图。
+     * 抓当前标签的一帧，同时留作两份用：
+     *  - `lastShot`（宽 720）给下次加载做模糊垫底
+     *  - `thumb`（宽 480）给标签墙
      *
      * 关键限制：`capturePixels` 在 **GeckoView** 上，不在 GeckoSession 上，
      * 一个 GeckoView 又只能挂一个 session——所以只有"当前显示的标签"能抓。
-     * 对应的做法是切走之前先给旧标签留一张，切回来就还是真截图；见下面 select 的地方。
+     * 对策是**页面一落定就抓**（而不是跳转前抓），切走之前再补一张，
+     * 这样每个标签手里都留着它自己上一帧，加载时直接拿来糊。
      */
-    fun grabThumb(target: BrowserTab) {
+    fun grabFrame(target: BrowserTab) {
         if (target.state.showStart && target.state.url.isBlank()) return
         runCatching {
             geckoView.capturePixels().accept(
-                { bmp -> if (bmp != null) target.state.thumb = scaleThumb(bmp) },
+                { bmp ->
+                    if (bmp != null) {
+                        target.state.lastShot = scaleTo(bmp, 720)
+                        target.state.thumb = scaleTo(bmp, 480)
+                    }
+                },
                 { /* 抓不到就留着旧的 */ },
             )
         }
@@ -202,8 +210,8 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
         } else {
             kotlinx.coroutines.delay(260)
             settled = true
-            // 页面落定后留一张缩略图，标签墙打开时就有真图，不用等
-            grabThumb(tab)
+            // 页面落定后留一帧：缩略图 + 下次加载的模糊底
+            grabFrame(tab)
         }
     }
 
@@ -291,10 +299,10 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
                 when (panel) {
                     Panel.TABS -> TabsPanel(
                         tabs = tabs,
-                        onRefreshThumbs = { grabThumb(tab) },
+                        onRefreshThumbs = { grabFrame(tab) },
                         onSelect = { index ->
                             // 切走之前先给当前标签留一张，回来还是真截图
-                            grabThumb(tab)
+                            grabFrame(tab)
                             tabs.select(index)
                             panel = Panel.NONE
                         },
@@ -839,9 +847,13 @@ private fun GeckoSession.ContentDelegate.ContextElement.toTarget(): LongPressTar
     }
 }
 
-/** 缩略图统一缩到 480 宽（candy 的量级：够 2 列网格看，也不至于吃掉几百兆）。 */
-private fun scaleThumb(src: android.graphics.Bitmap): android.graphics.Bitmap {
-    val targetW = 480
+/**
+ * 把整屏截图缩到指定宽度。
+ *
+ * 不缩的话一张 1080×2400 的 ARGB 就是 10MB，12 个标签能把内存吃穿；
+ * 缩到 480 后一张 1MB 出头，网格和模糊都够用（candy 用的也是这个量级）。
+ */
+private fun scaleTo(src: android.graphics.Bitmap, targetW: Int): android.graphics.Bitmap {
     if (src.width <= targetW) return src
     val h = (src.height.toFloat() * targetW / src.width).toInt().coerceAtLeast(1)
     return android.graphics.Bitmap.createScaledBitmap(src, targetW, h, true)
