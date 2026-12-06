@@ -1,48 +1,40 @@
 package com.lumen.browser.browser
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,10 +42,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.lumen.browser.BuildConfig
 import com.lumen.browser.R
 import com.lumen.browser.core.UrlDisplay
 import com.lumen.browser.core.search.CustomEngine
@@ -62,46 +63,67 @@ import com.lumen.browser.core.store.AppSettings
 import com.lumen.browser.core.store.Bookmark
 import com.lumen.browser.core.store.HistoryEntry
 import com.lumen.browser.core.store.RedirectMode
+import ui.feice.mochi.basic.MochiBarButton
+import ui.feice.mochi.basic.MochiBarGroup
+import ui.feice.mochi.basic.MochiBarGroupItem
+import ui.feice.mochi.basic.MochiStepper
+import ui.feice.mochi.basic.MochiSwitch
+import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.list.MochiListButton
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.list.MochiListRow
+import ui.feice.mochi.list.MochiListSection
+import ui.feice.mochi.navigation.MochiBackButton
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.theme.MochiDefaults
+import ui.feice.mochi.theme.MochiTheme
 
-// ───────────────────────── 面板外壳 ─────────────────────────
-
+/**
+ * 面板外壳（第 1 层）。
+ *
+ * 和网页壳彻底分家：**铺满整屏**，自己带顶栏（返回 / 标题 / 完成）和底色。
+ * rc1 把面板画在网页区里、顶栏底栏还压在上面，这是"东一块西一块"的直接原因。
+ */
 @Composable
 internal fun PanelScaffold(
     title: String,
     onDismiss: () -> Unit,
-    actions: @Composable () -> Unit = {},
+    showBack: Boolean = false,
+    onBack: (() -> Unit)? = null,
+    actions: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.background,
-        modifier = Modifier.fillMaxSize(),
+    val bg = MochiDefaults.groupedBackground()
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(bg),
     ) {
-        Column(Modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.weight(1f),
-                )
-                actions()
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.action_close))
+        MochiTitleBar(
+            title = title,
+            navigationIcon = if (showBack && onBack != null) {
+                { MochiBackButton(onClick = onBack) }
+            } else null,
+            actions = {
+                if (!showBack) {
+                    MochiBarButton(text = stringResource(R.string.tabs_done), onClick = onDismiss)
                 }
-            }
-            HorizontalDivider()
-            content()
-        }
+                actions?.invoke(this)
+            },
+            background = bg,
+        )
+        Box(Modifier.fillMaxSize()) { content() }
     }
 }
 
 // ───────────────────────── 标签页 ─────────────────────────
 
+/**
+ * 标签墙：2 列卡片，上部真缩略图、下部标题行。
+ *
+ * 缩略图是 `capturePixels()` 抓的（页面加载完就抓一张、进来再补抓一次），
+ * 抓不到才退回首字母占位——不再是"首字母 + 大片空白"。
+ */
 @Composable
 fun TabsPanel(
     tabs: TabManager,
@@ -110,160 +132,169 @@ fun TabsPanel(
     onClose: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val dark = ui.feice.mochi.theme.MochiTheme.colorScheme.isDark
-    val cardColor = if (dark) Color(0xFF23282B) else Color.White
-    val wellColor = if (dark) Color(0xFF1A1E20) else Color(0xFFEDF1F3)
-    val edge = if (dark) Color(0x1FFFFFFF) else Color(0x0F000000)
-    val accent = Color(0xFF0A84FF)
+    val cs = MochiTheme.colorScheme
+    val cardColor = if (cs.isDark) Color(0xFF232B2F) else Color.White
+    val well = if (cs.isDark) Color(0xFF1A2022) else Color(0xFFEDF1F3)
+    val edge = if (cs.isDark) Color(0x1FFFFFFF) else Color(0x0F000000)
+    val accent = cs.primary
 
-    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            // 顶栏：标题 + 完成
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.tabs_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.tabs_done), color = accent)
-                }
-            }
+    // 每次进来都补抓一轮：有的页面加载完才长出来，之前那张可能是空的
+    LaunchedEffect(Unit) { tabs.tabs.forEach { it.captureThumb() } }
 
-            // 2 列卡片网格
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(if (cs.isDark) Color(0xFF14191B) else Color(0xFFF3F6F7)),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.tabs_count, tabs.tabs.size),
+                fontSize = 17.sp,
+                modifier = Modifier.weight(1f),
+                color = cs.onSurface,
+            )
+            Text(
+                text = stringResource(R.string.tabs_done),
+                fontSize = 17.sp,
+                color = accent,
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                gridItemsIndexed(tabs.tabs) { index, tab ->
-                    val selected = index == tabs.currentIndex
-                    Column(
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClick = onDismiss)
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+            )
+        }
+
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            gridItemsIndexed(tabs.tabs) { index, tab ->
+                val selected = index == tabs.currentIndex
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .shadow(
+                            elevation = if (selected) 18.dp else 8.dp,
+                            shape = RoundedCornerShape(16.dp),
+                            clip = false,
+                            ambientColor = Color(0x22000000),
+                            spotColor = if (selected) Color(0x44000000) else Color(0x1A000000),
+                        )
+                        .background(cardColor, RoundedCornerShape(16.dp))
+                        .border(
+                            width = if (selected) 1.5.dp else 0.8.dp,
+                            color = if (selected) accent else edge,
+                            shape = RoundedCornerShape(16.dp),
+                        )
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable { onSelect(index) },
+                ) {
+                    // 上部：真缩略图（16:10）
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .shadow(
-                                elevation = if (selected) 18.dp else 8.dp,
-                                shape = RoundedCornerShape(16.dp),
-                                clip = false,
-                                ambientColor = Color(0x22000000),
-                                spotColor = if (selected) Color(0x44000000) else Color(0x1A000000),
-                            )
-                            .background(cardColor, RoundedCornerShape(16.dp))
-                            .border(
-                                width = if (selected) 1.5.dp else 0.8.dp,
-                                color = if (selected) accent else edge,
-                                shape = RoundedCornerShape(16.dp),
-                            )
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable { onSelect(index) },
+                            .aspectRatio(16f / 10f)
+                            .background(well),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        // 标题条
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(38.dp)
-                                .padding(start = 12.dp, end = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = tab.state.title.ifBlank {
-                                    tab.state.url.ifBlank { stringResource(R.string.tab_new) }
-                                },
-                                fontSize = 12.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f),
+                        val thumb = tab.state.thumb
+                        if (thumb != null) {
+                            Image(
+                                bitmap = thumb.asImageBitmap(),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
                             )
-                            Box(
-                                modifier = Modifier
-                                    .size(26.dp)
-                                    .clip(CircleShape)
-                                    .clickable { onClose(index) },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    Icons.Filled.Close,
-                                    contentDescription = stringResource(R.string.tab_close),
-                                    modifier = Modifier.size(14.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
+                        } else {
+                            // 还没抓到（起始页、刚开的空标签）：只放一个低调的字母，不加域名堆砌
+                            Text(
+                                text = (tab.state.title.ifBlank { tab.state.url })
+                                    .take(1).uppercase().ifBlank { "L" },
+                                fontSize = 30.sp,
+                                color = cs.onSurfaceVariant.copy(alpha = 0.45f),
+                            )
                         }
-                        // 预览区：没有真截图，用首字母 + 域名占位
+                    }
+
+                    // 下部：标题 + 关闭
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(36.dp)
+                            .padding(start = 12.dp, end = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = tab.state.title.ifBlank {
+                                tab.state.url.ifBlank { stringResource(R.string.tab_new) }
+                            },
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = cs.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .height(150.dp)
-                                .background(wellColor),
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .clickable { onClose(index) },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = (tab.state.title.ifBlank { tab.state.url })
-                                        .take(1).uppercase().ifBlank { "L" },
-                                    fontSize = 34.sp,
-                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                                )
-                                if (tab.state.url.isNotBlank()) {
-                                    Spacer(Modifier.height(6.dp))
-                                    Text(
-                                        text = UrlDisplay.mainDomain(tab.state.url),
-                                        fontSize = 11.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(horizontal = 10.dp),
-                                    )
-                                }
-                            }
+                            MochiIonicon(
+                                name = "close",
+                                size = 15.dp,
+                                tint = cs.onSurfaceVariant,
+                                contentDescription = stringResource(R.string.tab_close),
+                            )
                         }
                     }
                 }
             }
+        }
 
-            // 底部居中三件套：＋ / N 个标签 / 完成
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 24.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(accent)
-                        .clickable(onClick = onNew),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.Filled.Add,
+        // 底部：一条胶囊，左加号、右计数（照 Firefox 的底栏形制）
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            MochiBarGroup(modifier = Modifier.fillMaxWidth()) {
+                MochiBarGroupItem(onClick = onNew, width = 64.dp) {
+                    MochiIonicon(
+                        name = "add",
+                        size = 24.dp,
+                        tint = cs.onSurface,
                         contentDescription = stringResource(R.string.tab_new),
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp),
                     )
                 }
                 Spacer(Modifier.weight(1f))
                 Text(
                     text = stringResource(R.string.tabs_count, tabs.tabs.size),
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 13.sp,
+                    color = cs.onSurfaceVariant,
                 )
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.tabs_done), color = accent, fontSize = 15.sp)
+                MochiBarGroupItem(onClick = onDismiss, width = 64.dp) {
+                    MochiIonicon(
+                        name = "checkmark",
+                        size = 22.dp,
+                        tint = cs.primary,
+                        contentDescription = stringResource(R.string.tabs_done),
+                    )
                 }
             }
         }
@@ -283,39 +314,36 @@ fun BookmarksPanel(
         if (bookmarks.isEmpty()) {
             EmptyHint(stringResource(R.string.bookmarks_empty))
         } else {
-            LazyColumn(Modifier.fillMaxSize()) {
-                items(bookmarks, key = { it.url }) { bookmark ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onOpen(bookmark.url) }
-                            .padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                text = bookmark.title,
-                                style = MaterialTheme.typography.bodyLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = bookmark.url,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        IconButton(onClick = { onDelete(bookmark.url) }) {
-                            Icon(
-                                Icons.Filled.Delete,
-                                contentDescription = stringResource(R.string.action_delete),
-                                modifier = Modifier.size(18.dp),
+            LazyColumn(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                item {
+                    MochiListSection(footer = stringResource(R.string.bookmarks_count, bookmarks.size)) {
+                        bookmarks.forEach { bookmark ->
+                            MochiListRow(
+                                title = bookmark.title.ifBlank { bookmark.url },
+                                subtitle = UrlDisplay.mainDomain(bookmark.url),
+                                onClick = { onOpen(bookmark.url) },
+                                trailing = {
+                                    Box(
+                                        Modifier
+                                            .size(28.dp)
+                                            .clip(CircleShape)
+                                            .clickable { onDelete(bookmark.url) },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        MochiIonicon(
+                                            name = "trash",
+                                            size = 17.dp,
+                                            tint = MochiTheme.colorScheme.error,
+                                            contentDescription = stringResource(R.string.action_delete),
+                                        )
+                                    }
+                                },
                             )
                         }
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                 }
             }
         }
@@ -336,243 +364,448 @@ fun HistoryPanel(
         onDismiss = onDismiss,
         actions = {
             if (entries.isNotEmpty()) {
-                TextButton(onClick = onClear) { Text(stringResource(R.string.history_clear)) }
+                MochiBarButton(text = stringResource(R.string.history_clear), onClick = onClear)
             }
         },
     ) {
         if (entries.isEmpty()) {
             EmptyHint(stringResource(R.string.history_empty))
         } else {
-            LazyColumn(Modifier.fillMaxSize()) {
-                items(entries, key = { it.url }) { entry ->
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { onOpen(entry.url) }
-                            .padding(horizontal = 20.dp, vertical = 12.dp),
-                    ) {
-                        Text(
-                            text = entry.title.ifBlank { entry.url },
-                            style = MaterialTheme.typography.bodyLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = entry.url,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+            LazyColumn(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            ) {
+                item {
+                    MochiListSection(header = stringResource(R.string.history_today)) {
+                        entries.take(60).forEach { entry ->
+                            MochiListRow(
+                                title = entry.title.ifBlank { UrlDisplay.mainDomain(entry.url) },
+                                subtitle = UrlDisplay.mainDomain(entry.url),
+                                onClick = { onOpen(entry.url) },
+                                chevron = true,
+                            )
+                        }
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                 }
             }
         }
     }
 }
 
-// ───────────────────────── 设置 ─────────────────────────
+// ───────────────────────── 设置（两级） ─────────────────────────
+
+/** 设置里的页面。根页只有入口，具体项在子页——一页平铺所有选项是 rc1 的错。 */
+private enum class SettingsPage { ROOT, GENERAL, ENGINES, ADD_ENGINE, APPEARANCE, PRIVACY, ABOUT }
 
 @Composable
 fun SettingsPanel(
     settings: AppSettings,
     onDismiss: () -> Unit,
 ) {
-    val context = LocalContext.current
-    var showAdd by remember { mutableStateOf(false) }
-    var newName by remember { mutableStateOf("") }
-    var newUrl by remember { mutableStateOf("") }
-    var invalid by remember { mutableStateOf(false) }
+    var page by remember { mutableStateOf(SettingsPage.ROOT) }
 
-    PanelScaffold(title = stringResource(R.string.settings_title), onDismiss = onDismiss) {
-        LazyColumn(Modifier.fillMaxSize()) {
-            item { SectionTitle(stringResource(R.string.set_search_engine)) }
-            items(settings.engines, key = { it.id }) { engine ->
-                RadioRow(
-                    label = engine.label(context),
-                    selected = settings.searchEngine.id == engine.id,
-                    onClick = { settings.applySearchEngine(engine) },
-                    trailing = if (engine is CustomEngine) {
-                        {
-                            IconButton(onClick = { settings.removeCustomEngine(engine.id) }) {
-                                Icon(
-                                    Icons.Filled.Delete,
-                                    contentDescription = stringResource(R.string.action_delete),
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
-                    } else null,
+    // 子页里按返回先回根页，而不是直接关掉整个设置
+    BackHandler(enabled = page != SettingsPage.ROOT) { page = SettingsPage.ROOT }
+
+    val title = when (page) {
+        SettingsPage.ROOT -> stringResource(R.string.settings_title)
+        SettingsPage.GENERAL -> stringResource(R.string.set_group_general)
+        SettingsPage.ENGINES -> stringResource(R.string.set_search_engine)
+        SettingsPage.ADD_ENGINE -> stringResource(R.string.set_search_custom_add)
+        SettingsPage.APPEARANCE -> stringResource(R.string.set_group_appearance)
+        SettingsPage.PRIVACY -> stringResource(R.string.set_group_privacy)
+        SettingsPage.ABOUT -> stringResource(R.string.set_group_about)
+    }
+
+    PanelScaffold(
+        title = title,
+        onDismiss = onDismiss,
+        showBack = page != SettingsPage.ROOT,
+        onBack = {
+            page = if (page == SettingsPage.ADD_ENGINE) SettingsPage.ENGINES else SettingsPage.ROOT
+        },
+    ) {
+        when (page) {
+            SettingsPage.ROOT -> SettingsRoot(settings) { page = it }
+            SettingsPage.GENERAL -> GeneralPage(settings, onEngines = { page = SettingsPage.ENGINES })
+            SettingsPage.ENGINES -> EnginesPage(settings, onAdd = { page = SettingsPage.ADD_ENGINE })
+            SettingsPage.ADD_ENGINE -> AddEnginePage(
+                settings = settings,
+                onDone = { page = SettingsPage.ENGINES },
+            )
+            SettingsPage.APPEARANCE -> AppearancePage(settings)
+            SettingsPage.PRIVACY -> PrivacyPage(settings)
+            SettingsPage.ABOUT -> AboutPage()
+        }
+    }
+}
+
+@Composable
+private fun SettingsRoot(settings: AppSettings, go: (SettingsPage) -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    LazyColumn(
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        item {
+            MochiListSection {
+                MochiListRow(
+                    title = stringResource(R.string.set_group_general),
+                    subtitle = stringResource(R.string.set_group_general_sub, settings.searchEngine.label(ctx)),
+                    leading = { RowIcon("options") },
+                    chevron = true,
+                    onClick = { go(SettingsPage.GENERAL) },
                 )
-            }
-            item {
-                TextButton(
-                    onClick = {
-                        newName = ""
-                        newUrl = ""
-                        invalid = false
-                        showAdd = true
-                    },
-                    modifier = Modifier.padding(start = 12.dp),
-                ) {
-                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(stringResource(R.string.set_search_custom_add))
-                }
-            }
-
-            item { SectionTitle(stringResource(R.string.set_redirect)) }
-            items(RedirectMode.entries.toList()) { mode ->
-                RadioRow(
-                    label = stringResource(
-                        when (mode) {
+                MochiListRow(
+                    title = stringResource(R.string.set_group_appearance),
+                    subtitle = stringResource(
+                        R.string.set_group_appearance_sub,
+                        if (settings.blurTransition) stringResource(R.string.switch_on) else stringResource(R.string.switch_off),
+                    ),
+                    leading = { RowIcon("glasses") },
+                    chevron = true,
+                    onClick = { go(SettingsPage.APPEARANCE) },
+                )
+                MochiListRow(
+                    title = stringResource(R.string.set_group_privacy),
+                    subtitle = stringResource(
+                        when (settings.redirectMode) {
                             RedirectMode.SMART -> R.string.redirect_smart
                             RedirectMode.STRICT -> R.string.redirect_strict
                             RedirectMode.OFF -> R.string.redirect_off
-                        }
+                        },
                     ),
-                    selected = settings.redirectMode == mode,
-                    onClick = { settings.applyRedirectMode(mode) },
+                    leading = { RowIcon("shield-checkmark") },
+                    chevron = true,
+                    onClick = { go(SettingsPage.PRIVACY) },
                 )
             }
-
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.set_max_redirects),
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(
-                        onClick = { settings.applyMaxRedirects(settings.maxRedirects - 1) },
-                        enabled = settings.maxRedirects > 1,
-                    ) { Text("−") }
-                    Text(
-                        text = settings.maxRedirects.toString(),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    TextButton(
-                        onClick = { settings.applyMaxRedirects(settings.maxRedirects + 1) },
-                        enabled = settings.maxRedirects < 20,
-                    ) { Text("+") }
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-            }
-
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.set_unwrap),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    }
-                    Switch(
-                        checked = settings.unwrapTracking,
-                        onCheckedChange = { settings.applyUnwrapTracking(it) },
-                    )
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+        }
+        item {
+            MochiListSection {
+                MochiListRow(
+                    title = stringResource(R.string.set_group_about),
+                    subtitle = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
+                    leading = { RowIcon("globe") },
+                    chevron = true,
+                    onClick = { go(SettingsPage.ABOUT) },
+                )
             }
         }
     }
+}
 
-    if (showAdd) {
-        AlertDialog(
-            onDismissRequest = { showAdd = false },
-            title = { Text(stringResource(R.string.set_search_custom_add)) },
-            text = {
-                Column {
-                    OutlinedTextField(
-                        value = newName,
-                        onValueChange = { newName = it },
-                        label = { Text(stringResource(R.string.set_search_custom_name)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = newUrl,
-                        onValueChange = { newUrl = it; invalid = false },
-                        label = { Text(stringResource(R.string.set_search_custom_url)) },
-                        placeholder = { Text(stringResource(R.string.set_search_custom_hint)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    if (invalid) {
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = stringResource(R.string.set_search_custom_invalid),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
+@Composable
+private fun RowIcon(name: String) {
+    val cs = MochiTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .size(28.dp)
+            .clip(RoundedCornerShape(7.dp))
+            .background(cs.primary.copy(alpha = 0.12f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        MochiIonicon(name = name, size = 17.dp, tint = cs.primary, contentDescription = null)
+    }
+}
+
+@Composable
+private fun GeneralPage(settings: AppSettings, onEngines: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    LazyColumn(
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        item {
+            MochiListSection {
+                MochiListRow(
+                    title = stringResource(R.string.set_search_engine),
+                    value = settings.searchEngine.label(ctx),
+                    chevron = true,
+                    onClick = onEngines,
+                )
+            }
+        }
+        item {
+            MochiListSection(
+                header = stringResource(R.string.set_font_size),
+                footer = stringResource(R.string.set_font_size_footer),
+            ) {
+                MochiListRow(
+                    title = stringResource(R.string.set_font_size),
+                    value = "${settings.fontSizePercent}%",
+                    trailing = {
+                        MochiStepper(
+                            value = settings.fontSizePercent,
+                            onValueChange = { settings.applyFontSizePercent(it) },
+                            range = 80..200,
+                            step = 10,
+                            showValue = false,
                         )
-                    }
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EnginesPage(settings: AppSettings, onAdd: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+
+    LazyColumn(
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        item {
+            MochiListSection(footer = stringResource(R.string.set_search_engine_footer)) {
+                settings.engines.forEach { engine ->
+                    val removable = engine is CustomEngine
+                    val onRemove: (@Composable () -> Unit)? = if (removable) {
+                        {
+                            Box(
+                                Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .clickable { settings.removeCustomEngine(engine.id) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                MochiIonicon(
+                                    name = "trash",
+                                    size = 16.dp,
+                                    tint = MochiTheme.colorScheme.error,
+                                    contentDescription = stringResource(R.string.action_delete),
+                                )
+                            }
+                        }
+                    } else null
+                    MochiListRow(
+                        title = engine.label(ctx),
+                        checked = settings.searchEngine.id == engine.id,
+                        onClick = { settings.applySearchEngine(engine) },
+                        trailing = onRemove,
+                    )
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    if (settings.addCustomEngine(newName, newUrl)) {
-                        showAdd = false
-                    } else {
-                        invalid = true
+            }
+        }
+        item {
+            MochiListSection {
+                MochiListButton(
+                    text = stringResource(R.string.set_search_custom_add),
+                    onClick = onAdd,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 加一个自定义引擎。
+ *
+ * 做成一个子页而不是弹窗：iOS 里「加账号」这类表单都是整页，
+ * 弹窗里塞两个输入框在小屏上会被键盘顶得只剩一条缝。
+ */
+@Composable
+private fun AddEnginePage(settings: AppSettings, onDone: () -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var url by remember { mutableStateOf("") }
+    var invalid by remember { mutableStateOf(false) }
+    val cs = MochiTheme.colorScheme
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp)
+            .verticalScroll(rememberScrollState()),
+    ) {
+        Spacer(Modifier.height(12.dp))
+        MochiListSection(footer = stringResource(R.string.set_search_custom_hint)) {
+            FieldRow(
+                label = stringResource(R.string.set_search_custom_name),
+                value = name,
+                placeholder = "Wikipedia",
+                onChange = { name = it },
+            )
+            FieldRow(
+                label = stringResource(R.string.set_search_custom_url),
+                value = url,
+                placeholder = "https://zh.wikipedia.org/w/index.php?search=%s",
+                onChange = { url = it; invalid = false },
+                keyboardUrl = true,
+            )
+        }
+
+        if (invalid) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = stringResource(R.string.set_search_custom_invalid),
+                fontSize = 13.sp,
+                color = cs.error,
+                modifier = Modifier.padding(start = 16.dp),
+            )
+        }
+
+        Spacer(Modifier.height(24.dp))
+        MochiListSection {
+            MochiListButton(
+                text = stringResource(R.string.action_save),
+                onClick = {
+                    if (settings.addCustomEngine(name, url)) onDone() else invalid = true
+                },
+            )
+        }
+        Spacer(Modifier.height(40.dp))
+    }
+}
+
+@Composable
+private fun FieldRow(
+    label: String,
+    value: String,
+    placeholder: String,
+    onChange: (String) -> Unit,
+    keyboardUrl: Boolean = false,
+) {
+    val cs = MochiTheme.colorScheme
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        Text(text = label, fontSize = 12.sp, color = cs.onSurfaceVariant)
+        Spacer(Modifier.height(4.dp))
+        BasicTextField(
+            value = value,
+            onValueChange = onChange,
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = cs.onSurface, fontSize = 16.sp),
+            cursorBrush = SolidColor(cs.primary),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = if (keyboardUrl) KeyboardType.Uri else KeyboardType.Text,
+                imeAction = ImeAction.Next,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+            decorationBox = { inner ->
+                Box {
+                    if (value.isEmpty()) {
+                        Text(text = placeholder, fontSize = 16.sp, color = cs.onSurfaceVariant.copy(alpha = 0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                }) { Text(stringResource(R.string.action_ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showAdd = false }) { Text(stringResource(R.string.action_cancel)) }
+                    inner()
+                }
             },
         )
     }
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 4.dp),
-    )
-}
-
-@Composable
-private fun RadioRow(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    trailing: (@Composable () -> Unit)? = null,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun AppearancePage(settings: AppSettings) {
+    LazyColumn(
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        Text(text = label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        trailing?.invoke()
-        RadioButton(selected = selected, onClick = onClick)
+        item {
+            MochiListSection(footer = stringResource(R.string.set_blur_footer)) {
+                MochiListRow(
+                    title = stringResource(R.string.set_blur_transition),
+                    trailing = {
+                        MochiSwitch(
+                            checked = settings.blurTransition,
+                            onCheckedChange = { settings.applyBlurTransition(it) },
+                        )
+                    },
+                )
+            }
+        }
     }
 }
 
 @Composable
+private fun PrivacyPage(settings: AppSettings) {
+    LazyColumn(
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        item {
+            MochiListSection(
+                header = stringResource(R.string.set_redirect),
+                footer = stringResource(R.string.set_redirect_footer),
+            ) {
+                RedirectMode.entries.forEach { mode ->
+                    MochiListRow(
+                        title = stringResource(
+                            when (mode) {
+                                RedirectMode.SMART -> R.string.redirect_smart
+                                RedirectMode.STRICT -> R.string.redirect_strict
+                                RedirectMode.OFF -> R.string.redirect_off
+                            },
+                        ),
+                        checked = settings.redirectMode == mode,
+                        onClick = { settings.applyRedirectMode(mode) },
+                    )
+                }
+            }
+        }
+        item {
+            MochiListSection {
+                MochiListRow(
+                    title = stringResource(R.string.set_max_redirects),
+                    trailing = {
+                        MochiStepper(
+                            value = settings.maxRedirects,
+                            onValueChange = { settings.applyMaxRedirects(it) },
+                            range = 1..20,
+                            showValue = true,
+                        )
+                    },
+                )
+                MochiListRow(
+                    title = stringResource(R.string.set_unwrap),
+                    subtitle = stringResource(R.string.set_unwrap_footer),
+                    trailing = {
+                        MochiSwitch(
+                            checked = settings.unwrapTracking,
+                            onCheckedChange = { settings.applyUnwrapTracking(it) },
+                        )
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AboutPage() {
+    LazyColumn(
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        item {
+            MochiListSection {
+                MochiListRow(title = stringResource(R.string.about_version_label), value = BuildConfig.VERSION_NAME)
+                MochiListRow(title = stringResource(R.string.about_engine_label), value = BuildConfig.GECKO_VERSION)
+                MochiListRow(title = stringResource(R.string.about_license_label), value = "Apache-2.0")
+            }
+        }
+        item {
+            MochiListSection(footer = stringResource(R.string.about_thanks)) {
+                MochiListRow(
+                    title = stringResource(R.string.about_title),
+                    subtitle = stringResource(R.string.about_powered),
+                )
+            }
+        }
+    }
+}
+
+// ───────────────────────── 小件 ─────────────────────────
+
+@Composable
 private fun EmptyHint(text: String) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().padding(40.dp), contentAlignment = Alignment.Center) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MochiTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
     }
 }

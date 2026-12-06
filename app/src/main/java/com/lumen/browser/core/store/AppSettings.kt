@@ -71,6 +71,10 @@ class AppSettings(context: Context) {
     var fontSizePercent by mutableIntStateOf(sp.getInt(KEY_FONT_SCALE, 100))
         private set
 
+    /** 加载过渡：抓旧页面截图糊开垫底，代替白屏。关掉就只有底色 + 进度条。 */
+    var blurTransition by mutableStateOf(sp.getBoolean(KEY_BLUR_TRANSITION, true))
+        private set
+
     /** 自定义引擎列表第一次从库里读回来之后，才按存储的 id 恢复选中项。 */
     private var engineRestored = false
 
@@ -142,6 +146,11 @@ class AppSettings(context: Context) {
         sp.edit().putInt(KEY_FONT_SCALE, fontSizePercent).apply()
     }
 
+    fun applyBlurTransition(value: Boolean) {
+        blurTransition = value
+        sp.edit().putBoolean(KEY_BLUR_TRANSITION, value).apply()
+    }
+
     private fun hostOf(url: String): String =
         runCatching { android.net.Uri.parse(url).host ?: url }.getOrDefault(url)
 
@@ -151,5 +160,6 @@ class AppSettings(context: Context) {
         const val KEY_MAX_REDIRECTS = "max_redirects"
         const val KEY_UNWRAP = "unwrap_tracking"
         const val KEY_FONT_SCALE = "font_scale"
+        const val KEY_BLUR_TRANSITION = "blur_transition"
     }
 }

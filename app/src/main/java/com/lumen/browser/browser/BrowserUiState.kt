@@ -46,6 +46,36 @@ class BrowserUiState {
      */
     var lastShot by mutableStateOf<android.graphics.Bitmap?>(null)
 
+    /** 标签墙用的缩略图，进来时抓一张，宽度压到 480 以内。 */
+    var thumb by mutableStateOf<android.graphics.Bitmap?>(null)
+
+    /** 顶栏底栏是否收起（向下滚收起、向上滚放回，照 Safari 的呼吸感） */
+    var chromeCollapsed by mutableStateOf(false)
+        private set
+
+    private var lastScrollY = 0
+
+    /**
+     * 内核滚动的每一点增量都从这儿过。
+     *
+     * 判定带 12px 死区：手指轻微抖一下不会让栏上下抽动；
+     * 页面顶部 60px 内永远不放下来又收回去，避免起手就收起。
+     */
+    fun onScroll(y: Int) {
+        val dy = y - lastScrollY
+        lastScrollY = y
+        when {
+            dy > 12 && y > 60 -> if (!chromeCollapsed) chromeCollapsed = true
+            dy < -12 -> if (chromeCollapsed) chromeCollapsed = false
+        }
+    }
+
+    /** 切页/回起始页时把滚动记账清零，否则新页面第一次滚动会拿旧差值算。 */
+    fun resetScroll() {
+        lastScrollY = 0
+        chromeCollapsed = false
+    }
+
     fun resetToStart() {
         url = ""
         input = ""
@@ -56,6 +86,8 @@ class BrowserUiState {
         firstPaint = false
         firstPaintAt = 0L
         editing = false
+        lastShot = null
+        resetScroll()
     }
 
     /**

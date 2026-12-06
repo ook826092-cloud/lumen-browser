@@ -29,6 +29,8 @@ class BrowserTab(
     private val onRedirectBlocked: (host: String, reason: RedirectGuard.BlockReason) -> Unit,
     /** 内核认出"这是个下载"时回调，交给 DownloadManager 判断弹不弹 */
     private val onExternalDownload: (DownloadSpec) -> Unit = {},
+    /** 长按网页元素，交给上层画自己的菜单 */
+    private val onLongPress: (GeckoSession.ContentDelegate.ContextElement) -> Unit = {},
 ) {
 
     val state = BrowserUiState()
@@ -66,6 +68,8 @@ class BrowserTab(
                 state.firstPaint = true
                 if (success && state.url.isNotBlank()) {
                     history.record(state.url, state.title)
+                    // 页面落定后顺手抓一张缩略图，标签墙打开时就不必等
+                    captureThumb()
                 }
             }
 
@@ -113,6 +117,13 @@ class BrowserTab(
             }
         }
 
+        // 滚动联动：内核每滚一点就报一次，交给状态机决定顶栏底栏收不收
+        session.scrollDelegate = object : GeckoSession.ScrollDelegate {
+            override fun onScrollChanged(session: GeckoSession, scrollX: Int, scrollY: Int) {
+                state.onScroll(scrollY)
+            }
+        }
+
         session.contentDelegate = object : GeckoSession.ContentDelegate {
             override fun onTitleChange(session: GeckoSession, title: String?) {
                 state.title = title.orEmpty()
@@ -154,6 +165,23 @@ class BrowserTab(
                     ),
                 )
             }
+
+            /**
+             * 长按网页元素。
+             *
+             * 返回 null 表示"这个菜单我们画了，内核别再画"，交互就完全由我们的
+             * [LinkSheet] 接管：链接五条、图片四条、视频三条、文字四条。
+             * 内核自己那套菜单是英文、样式也不归我们管，一律不用。
+             */
+            override fun onContextMenu(
+                session: GeckoSession,
+                screenX: Int,
+                screenY: Int,
+                element: GeckoSession.ContentDelegate.ContextElement,
+            ): GeckoResult<GeckoSession.ContentDelegate.ContextElement>? {
+                onLongPress(element)
+                return null
+            }
         }
 
         session.open(runtime)
@@ -163,6 +191,7 @@ class BrowserTab(
         state.showStart = false
         state.editing = false
         state.input = url
+        state.resetScroll()
         session.loadUri(url)
     }
 
@@ -191,6 +220,35 @@ class BrowserTab(
         }
     }
 
+    /**
+     * 抓一张标签墙用的缩略图。
+     *
+     * 原图是整屏像素，几十张标签一起存会吃掉几百兆；按宽度 480 缩一遍
+     * （candy 的规则也是这个量级），既够 2 列网格看，也不至于糊。
+     */
+    fun captureThumb() {
+        if (state.showStart && state.url.isBlank()) {
+            state.thumb = null
+            return
+        }
+        runCatching {
+            session.capturePixels().accept(
+                { bitmap ->
+                    if (bitmap == null) return@accept
+                    state.thumb = scaleThumb(bitmap)
+                },
+                { /* 抓不到留占位 */ },
+            )
+        }
+    }
+
+    private fun scaleThumb(src: android.graphics.Bitmap): android.graphics.Bitmap {
+        val targetW = 480
+        if (src.width <= targetW) return src
+        val h = (src.height.toFloat() * targetW / src.width).toInt().coerceAtLeast(1)
+        return android.graphics.Bitmap.createScaledBitmap(src, targetW, h, true)
+    }
+
     fun close() {
         runCatching { session.close() }
     }
@@ -208,6 +266,7 @@ class TabManager(
     private val history: HistoryStore,
     private val onRedirectBlocked: (host: String, reason: RedirectGuard.BlockReason) -> Unit,
     private val onExternalDownload: (DownloadSpec) -> Unit = {},
+    private val onLongPress: (GeckoSession.ContentDelegate.ContextElement) -> Unit = {},
 ) {
 
     val tabs = mutableStateListOf<BrowserTab>()
@@ -224,7 +283,7 @@ class TabManager(
             val victim = tabs.indexOfFirst { it !== current }.takeIf { it >= 0 } ?: 0
             closeTab(victim)
         }
-        val tab = BrowserTab(nextId++, runtime, settings, history, onRedirectBlocked, onExternalDownload)
+        val tab = BrowserTab(nextId++, runtime, settings, history, onRedirectBlocked, onExternalDownload, onLongPress)
         tabs.add(tab)
         currentIndex = tabs.lastIndex
         return tab

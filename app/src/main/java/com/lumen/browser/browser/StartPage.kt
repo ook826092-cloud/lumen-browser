@@ -19,7 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,7 +27,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,15 +38,15 @@ import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiTheme
 
 /**
- * 起始页（照 34.4 的定稿：纵向卡片流，不是列表）。
+ * 起始页。
  *
- * 从上到下：
- *   1. 收藏（4 列圆角图标）
- *   2. 隐私报告（盾牌 + 具体数字）
- *   3. 最近访问（横条大卡：左图标 + 右标题和域名）
+ * 排版照 Safari：**没有品牌大字**，一上来就是内容。
+ *  1. 收藏：4 列图标，一屏 8 个
+ *  2. 隐私报告：一条卡，盾牌 + 数字
+ *  3. 最近访问：同样是 4 列图标网格，一屏 8 个（不是竖排大卡片）
  *
- * Safari 的搜索框在起始页底部；我们的搜索入口是顶部那条胶囊（点开进输入态），
- * 位置不同但作用一样，不再在页面里重复放一个搜索框。
+ * 上一版把最近访问做成"横条大卡竖排"，一屏只放得下 4 个，翻起来又长又空，
+ * 和 Safari 的网格观感差得最远，这一版全部改成网格。
  */
 @Composable
 fun StartPage(
@@ -58,135 +56,109 @@ fun StartPage(
     onOpen: (String) -> Unit,
     onSearch: (String) -> Unit,
 ) {
-    val dark = MochiTheme.colorScheme.isDark
-    val pageColor = if (dark) MaterialTheme.colorScheme.background else Color(0xFFF3F7F8)
-    val cardColor = if (dark) Color(0xFF23282B) else Color.White
-    val edge = if (dark) Color(0x1FFFFFFF) else Color(0x0F000000)
-    val shadowAmbient = if (dark) Color(0x33000000) else Color(0x0A000000)
-    val shadowSpot = if (dark) Color(0x40000000) else Color(0x14000000)
+    val cs = MochiTheme.colorScheme
+    val pageColor = if (cs.isDark) Color(0xFF14191B) else Color(0xFFF3F6F7)
+    val cardColor = if (cs.isDark) Color(0xFF232B2F) else Color.White
+    val edge = if (cs.isDark) Color(0x1FFFFFFF) else Color(0x0F000000)
+    val shadowAmbient = if (cs.isDark) Color(0x33000000) else Color(0x0A000000)
+    val shadowSpot = if (cs.isDark) Color(0x40000000) else Color(0x14000000)
 
-    Surface(
-        color = pageColor,
-        modifier = Modifier.fillMaxSize(),
+    val favorites = bookmarks.take(8)
+    val recents = history.distinctBy { it.url }.take(8)
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(pageColor)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 20.dp),
-        ) {
-            // 品牌只留一行小字，把上半屏让给内容（Safari 起始页没有大字标题）
-            Text(
-                text = "Lumen",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
+        Spacer(Modifier.height(16.dp))
+
+        // ── 1. 收藏 ──────────────────────────────
+        if (favorites.isNotEmpty()) {
+            SectionLabel(stringResource(R.string.start_bookmarks))
+            Spacer(Modifier.height(10.dp))
+            TileGrid(
+                items = favorites.map { it.url to it.title },
+                cardColor = cardColor,
+                edge = edge,
+                onOpen = onOpen,
             )
-
-            Spacer(Modifier.height(24.dp))
-
-            // ── 1. 收藏 ──────────────────────────────
-            if (bookmarks.isNotEmpty()) {
-                SectionLabel(stringResource(R.string.start_bookmarks))
-                Spacer(Modifier.height(14.dp))
-                bookmarks.take(8).chunked(4).forEach { row ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        row.forEach { bookmark ->
-                            FavoriteTile(
-                                bookmark = bookmark,
-                                onClick = { onOpen(bookmark.url) },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                    Spacer(Modifier.height(18.dp))
-                }
-                Spacer(Modifier.height(6.dp))
-            }
-
-            // ── 2. 隐私报告 ──────────────────────────
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .shadow(
-                        elevation = 10.dp,
-                        shape = MochiRoundedRectangle(18.dp),
-                        clip = false,
-                        ambientColor = shadowAmbient,
-                        spotColor = shadowSpot,
-                    )
-                    .background(cardColor, MochiRoundedRectangle(18.dp))
-                    .border(0.8.dp, edge, MochiRoundedRectangle(18.dp))
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(Color(0x1A34C759)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    MochiIonicon(
-                        name = "shield-checkmark",
-                        tint = Color(0xFF34C759),
-                        size = 20.dp,
-                    )
-                }
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.start_privacy_title),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        text = if (trackerCount > 0) {
-                            stringResource(R.string.start_privacy_count, trackerCount)
-                        } else {
-                            stringResource(R.string.start_privacy_empty)
-                        },
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(28.dp))
-
-            // ── 3. 最近访问 ──────────────────────────
-            SectionLabel(stringResource(R.string.start_recent))
-            Spacer(Modifier.height(14.dp))
-
-            if (history.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.start_empty),
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 10.dp),
-                )
-            } else {
-                history.take(6).forEach { entry ->
-                    RecentCard(
-                        entry = entry,
-                        cardColor = cardColor,
-                        edge = edge,
-                        shadowAmbient = shadowAmbient,
-                        shadowSpot = shadowSpot,
-                        onClick = { onOpen(entry.url) },
-                    )
-                    Spacer(Modifier.height(10.dp))
-                }
-            }
-
-            Spacer(Modifier.height(90.dp))
+            Spacer(Modifier.height(22.dp))
         }
+
+        // ── 2. 隐私报告 ──────────────────────────
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(
+                    elevation = 10.dp,
+                    shape = MochiRoundedRectangle(14.dp),
+                    clip = false,
+                    ambientColor = shadowAmbient,
+                    spotColor = shadowSpot,
+                )
+                .background(cardColor, MochiRoundedRectangle(14.dp))
+                .border(0.8.dp, edge, MochiRoundedRectangle(14.dp))
+                .padding(horizontal = 14.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(Color(0x1A34C759)),
+                contentAlignment = Alignment.Center,
+            ) {
+                MochiIonicon(
+                    name = "shield-checkmark",
+                    tint = Color(0xFF34C759),
+                    size = 19.dp,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.start_privacy_title),
+                    fontSize = 15.sp,
+                    color = cs.onSurface,
+                )
+                Text(
+                    text = if (trackerCount > 0) {
+                        stringResource(R.string.start_privacy_count, trackerCount)
+                    } else {
+                        stringResource(R.string.start_privacy_empty)
+                    },
+                    fontSize = 12.sp,
+                    color = cs.onSurfaceVariant,
+                )
+            }
+        }
+
+        Spacer(Modifier.height(22.dp))
+
+        // ── 3. 最近访问（4 列图标网格） ──────────────
+        SectionLabel(stringResource(R.string.start_recent))
+        Spacer(Modifier.height(10.dp))
+
+        if (recents.isEmpty()) {
+            Text(
+                text = stringResource(R.string.start_empty),
+                fontSize = 13.sp,
+                color = cs.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 6.dp),
+            )
+        } else {
+            TileGrid(
+                items = recents.map { it.url to it.title.ifBlank { it.url } },
+                cardColor = cardColor,
+                edge = edge,
+                onOpen = onOpen,
+            )
+        }
+
+        Spacer(Modifier.height(110.dp))
     }
 }
 
@@ -194,112 +166,119 @@ fun StartPage(
 private fun SectionLabel(text: String) {
     Text(
         text = text,
-        fontSize = 15.sp,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurface,
+        fontSize = 13.sp,
+        color = MochiTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 2.dp, bottom = 8.dp),
     )
 }
 
-/** 4 列收藏图标：圆角方块 + 两行小字，照 Safari 的 Favorites。 */
+/** 4 列图标网格，一行 4 个，行与行之间 16dp。 */
 @Composable
-private fun FavoriteTile(
-    bookmark: Bookmark,
+private fun TileGrid(
+    items: List<Pair<String, String>>,
+    cardColor: Color,
+    edge: Color,
+    onOpen: (String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        items.chunked(4).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                row.forEach { (url, title) ->
+                    SiteTile(
+                        url = url,
+                        title = title,
+                        cardColor = cardColor,
+                        edge = edge,
+                        onClick = { onOpen(url) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+/**
+ * 一个站点图标。
+ *
+ * 现在没有 favicon 缓存（要等内核把 icon 交出来，排 0.5），所以用
+ * 「域名首字母 + 按域名算出来的固定浅色底」——同一站点每次进来颜色一样，
+ * 比一片死灰或者一片同色的青字母有识别度。
+ */
+@Composable
+private fun SiteTile(
+    url: String,
+    title: String,
+    cardColor: Color,
+    edge: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val cs = MochiTheme.colorScheme
     Column(
         modifier = modifier
             .clip(MochiRoundedRectangle(14.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 4.dp),
+            .padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             modifier = Modifier
                 .aspectRatio(1f)
-                .fillMaxWidth(0.86f)
-                .clip(MochiRoundedRectangle(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+                .fillMaxWidth()
+                .clip(MochiRoundedRectangle(14.dp))
+                .background(if (cs.isDark) cardColor else tintOf(url))
+                .border(0.8.dp, edge, MochiRoundedRectangle(14.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = bookmark.title.take(1).uppercase(),
+                text = letterOf(url, title),
                 fontSize = 22.sp,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.primary,
+                color = if (cs.isDark) cs.onSurface else inkOf(url),
             )
         }
-        Spacer(Modifier.height(7.dp))
+        Spacer(Modifier.height(6.dp))
         Text(
-            text = bookmark.title,
+            text = title,
             fontSize = 11.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = cs.onSurface,
         )
     }
 }
 
-/** 最近访问：横条大卡，左边一个圆角站标，右边标题 + 域名。 */
-@Composable
-private fun RecentCard(
-    entry: HistoryEntry,
-    cardColor: Color,
-    edge: Color,
-    shadowAmbient: Color,
-    shadowSpot: Color,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shadow(
-                elevation = 8.dp,
-                shape = MochiRoundedRectangle(16.dp),
-                clip = false,
-                ambientColor = shadowAmbient,
-                spotColor = shadowSpot,
-            )
-            .background(cardColor, MochiRoundedRectangle(16.dp))
-            .border(0.8.dp, edge, MochiRoundedRectangle(16.dp))
-            .clickable(onClick = onClick)
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(42.dp)
-                .clip(MochiRoundedRectangle(11.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = (entry.title.ifBlank { entry.url }).take(1).uppercase(),
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = entry.title.ifBlank { entry.url },
-                fontSize = 14.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = hostOf(entry.url),
-                fontSize = 11.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
+// ───────────────────────── 小工具 ─────────────────────────
+
+private val pastel = listOf(
+    Color(0xFFDCEBFF) to Color(0xFF17427A),
+    Color(0xFFE3F2DE) to Color(0xFF215A22),
+    Color(0xFFFFE7D6) to Color(0xFF7A3B12),
+    Color(0xFFF3E2F7) to Color(0xFF5B2170),
+    Color(0xFFFFE0E0) to Color(0xFF7A1E1E),
+    Color(0xFFDDF1F0) to Color(0xFF13534F),
+    Color(0xFFF1EAD9) to Color(0xFF5A4715),
+)
+
+private fun pick(url: String): Pair<Color, Color> {
+    val host = runCatching { android.net.Uri.parse(url).host.orEmpty() }.getOrDefault("")
+    var h = 0
+    for (c in host) h = (h * 31 + c.code) and 0x7FFFFFFF
+    return pastel[h % pastel.size]
 }
 
-private fun hostOf(url: String): String =
-    runCatching { android.net.Uri.parse(url).host ?: url }.getOrDefault(url)
+private fun tintOf(url: String): Color = pick(url).first
+
+private fun inkOf(url: String): Color = pick(url).second
+
+private fun letterOf(url: String, title: String): String {
+    val host = runCatching { android.net.Uri.parse(url).host.orEmpty() }.getOrDefault("")
+    // 去掉 www. 再取首字母，不然一半站点都是 w
+    val core = host.removePrefix("www.")
+    val pick = core.firstOrNull { it.isLetterOrDigit() } ?: title.firstOrNull() ?: 'L'
+    return pick.uppercase()
+}
