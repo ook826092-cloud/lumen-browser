@@ -46,7 +46,7 @@ jobs:
           yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
 
           PLATFORM=""
-          for p in "platforms;android-37.0" "platforms;android-37.2" "platforms;android-37.1"; do
+          for p in "platforms;android-37.2" "platforms;android-37.1" "platforms;android-37.0"; do
             echo "尝试安装 $p"
             if "$SDKMGR" --sdk_root="$SDK" --install "$p" "build-tools;37.0.0" "platform-tools"; then
               PLATFORM="$p"; break
@@ -57,11 +57,10 @@ jobs:
           echo "已安装平台："; ls "$SDK/platforms" || true
           echo "已安装 build-tools："; ls "$SDK/build-tools" || true
 
+          # Compose 1.13 要求 compileSdk >= 37.1，软链指向最高的那个小版本
           cd "$SDK/platforms"
-          if [ ! -d android-37 ]; then
-            SRC="$(ls -d android-37* 2>/dev/null | head -n1)"
-            [ -n "$SRC" ] && ln -sfn "$SRC" android-37
-          fi
+          SRC="$(ls -d android-37* 2>/dev/null | sort -V | tail -n1)"
+          if [ -n "$SRC" ]; then ln -sfn "$SRC" android-37; fi
           ls -la "$SDK/platforms"
 
       - name: Set up Gradle
