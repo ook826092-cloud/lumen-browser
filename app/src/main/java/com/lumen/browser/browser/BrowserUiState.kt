@@ -2,6 +2,7 @@ package com.lumen.browser.browser
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.lumen.browser.core.net.RedirectGuard
@@ -28,6 +29,9 @@ class BrowserUiState {
     /** 当前页是否已经画出第一帧；没画之前盖遮罩，避免闪一下桌面版大字 */
     var firstPaint by mutableStateOf(false)
 
+    /** 首帧发生的时刻（elapsedRealtime），0 表示还没画。遮罩再盖一小段时间让样式落定。 */
+    var firstPaintAt by mutableLongStateOf(0L)
+
     /** 用户正在改地址栏时，不要用页面回调把输入框冲掉 */
     var editing by mutableStateOf(false)
 
@@ -39,6 +43,7 @@ class BrowserUiState {
         loading = false
         showStart = true
         firstPaint = false
+        firstPaintAt = 0L
         editing = false
     }
 

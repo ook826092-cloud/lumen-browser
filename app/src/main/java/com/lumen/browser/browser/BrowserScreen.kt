@@ -53,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -115,7 +116,23 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
     }
 
     val geckoView = remember { GeckoView(context) }
-    SideEffect { geckoView.setSession(tab.session) }
+    SideEffect {
+        geckoView.setSession(tab.session)
+        // 内核自带的遮罩：新文档开始绘制前，用底色盖住渲染面，接缝处不闪白/闪旧页
+        geckoView.coverUntilFirstPaint(MaterialTheme.colorScheme.background.toArgb())
+    }
+
+    // 首帧之后再多盖 450ms：首帧常常是"没样式的骨架"，等 CSS 落定再揭幕
+    val paintAt = tab.state.firstPaintAt
+    var settled by remember(tab.id) { mutableStateOf(false) }
+    LaunchedEffect(paintAt, tab.id) {
+        if (paintAt == 0L) {
+            settled = false
+        } else {
+            kotlinx.coroutines.delay(450)
+            settled = true
+        }
+    }
 
     Column(
         modifier
@@ -151,7 +168,7 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxSize(),
             )
 
-            if (!tab.state.showStart && !tab.state.firstPaint) {
+            if (!tab.state.showStart && !(tab.state.firstPaint && settled)) {
                 // 首帧未出：先用底色盖住内核，避免闪一下桌面版大字
                 Surface(
                     color = MaterialTheme.colorScheme.background,

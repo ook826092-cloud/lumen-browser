@@ -50,12 +50,14 @@ class BrowserTab(
                 state.loading = true
                 state.showStart = false
                 state.firstPaint = false
+                state.firstPaintAt = 0L
             }
 
             override fun onPageStop(session: GeckoSession, success: Boolean) {
                 state.loading = false
                 state.progress = 0
                 // 兜底：某些页面不触发首帧回调，加载结束也放行
+                if (!state.firstPaint) state.firstPaintAt = android.os.SystemClock.elapsedRealtime()
                 state.firstPaint = true
                 if (success && state.url.isNotBlank()) {
                     history.record(state.url, state.title)
@@ -107,6 +109,8 @@ class BrowserTab(
             }
 
             override fun onFirstContentfulPaint(session: GeckoSession) {
+                // 首帧往往还是"没样式的骨架"，记下时刻，遮罩再多盖一会儿让 CSS 落定
+                state.firstPaintAt = android.os.SystemClock.elapsedRealtime()
                 state.firstPaint = true
             }
         }
