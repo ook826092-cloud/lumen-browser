@@ -1,6 +1,7 @@
 package com.lumen.browser.browser
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.lumen.browser.R
 import com.lumen.browser.core.store.Bookmark
 import com.lumen.browser.core.store.HistoryEntry
+import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.icons.MochiIonicon
 import ui.feice.mochi.shape.MochiRoundedRectangle
 
@@ -56,8 +59,16 @@ fun StartPage(
 ) {
     var query by remember { mutableStateOf("") }
 
+    // 浅色下用一层极淡的灰青当底，白色卡片/胶囊才浮得起来；
+    // 深色直接用 background，避免两档灰糊成一片
+    val pageColor = if (MochiTheme.colorScheme.isDark) {
+        MaterialTheme.colorScheme.background
+    } else {
+        Color(0xFFF3F7F8)
+    }
+
     Surface(
-        color = MaterialTheme.colorScheme.background,
+        color = pageColor,
         modifier = Modifier.fillMaxSize(),
     ) {
         Column(
@@ -78,7 +89,12 @@ fun StartPage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(MochiRoundedRectangle(26.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                    .border(
+                        width = 0.8.dp,
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.18f),
+                        shape = MochiRoundedRectangle(26.dp),
+                    )
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

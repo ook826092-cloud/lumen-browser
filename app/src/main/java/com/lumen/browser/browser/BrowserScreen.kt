@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -398,9 +399,15 @@ private fun FloatingBar(
     onAbout: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    val barColor = MochiTheme.colorScheme.run {
-        if (isDark) surfaceContainerHigh else surfaceContainerLowest
-    }
+
+    // 浮在网页上的栏做不了真玻璃（GeckoView 不能当取样源），
+    // 但可以靠「几乎不透明的纯色 + 一圈描边 + 两层投影」把层次做出来：
+    // 描边给出边界，投影给出高度，比死白压死白清楚得多。
+    val cs = MochiTheme.colorScheme
+    val barColor = if (cs.isDark) Color(0xF22B3337) else Color(0xF7FFFFFF)
+    val barEdge = if (cs.isDark) Color(0x1FFFFFFF) else Color(0x14000000)
+    val shadowAmbient = if (cs.isDark) Color(0x59000000) else Color(0x12000000)
+    val shadowSpot = if (cs.isDark) Color(0x7A000000) else Color(0x24000000)
 
     val menuItems = persistentListOf(
         MochiItem(
@@ -432,12 +439,19 @@ private fun FloatingBar(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // 主胶囊：四个动作
+        // 主胶囊：五个动作
         Row(
             modifier = Modifier
                 .height(56.dp)
-                .shadow(elevation = 10.dp, shape = MochiCapsule, clip = false)
+                .shadow(
+                    elevation = 14.dp,
+                    shape = MochiCapsule,
+                    clip = false,
+                    ambientColor = shadowAmbient,
+                    spotColor = shadowSpot,
+                )
                 .background(barColor, MochiCapsule)
+                .border(0.8.dp, barEdge, MochiCapsule)
                 .padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -482,8 +496,15 @@ private fun FloatingBar(
         Box(
             modifier = Modifier
                 .size(56.dp)
-                .shadow(elevation = 10.dp, shape = CircleShape, clip = false)
-                .background(barColor, CircleShape),
+                .shadow(
+                    elevation = 14.dp,
+                    shape = CircleShape,
+                    clip = false,
+                    ambientColor = shadowAmbient,
+                    spotColor = shadowSpot,
+                )
+                .background(barColor, CircleShape)
+                .border(0.8.dp, barEdge, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             MochiBarIconButton(onClick = onTabs) {

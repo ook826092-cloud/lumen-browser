@@ -227,9 +227,11 @@ jobs:
           retention-days: 30
 
       # ───────────────────────── 发布 ─────────────────────────
+      # 只认 tag：平时推 main 只构建验证，不打 tag 就不出 release。
+      # 发版节奏由 tag 控制，一次攒够内容再发。
       # 预发行版和正式版走同一个 release，靠 prerelease 标记区分。
-      # 版本号没变时重复构建会更新同一个 release，不会堆一堆。
       - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.version }}
