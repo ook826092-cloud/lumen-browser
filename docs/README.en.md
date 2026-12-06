@@ -30,22 +30,25 @@ The reasoning is practical: **GeckoView is the only Android engine that supports
 
 ## Status
 
-The first milestone (M0) is deliberately modest: **it installs, it opens, it browses.**
+As of 0.3.1: **it installs, it opens, it browses — and your data survives restarts.**
 
-| Area | Status |
+| Module | Status |
 | --- | --- |
-| GeckoView integration, back / forward / reload | 🟡 M0 |
-| Safari-style UI (frosted bottom bar, pull to refresh, dynamic toolbar) | ⬜ M4 |
-| Extensions (AMO store / local XPI / CRX conversion) | 🔵 converter written, wiring pending |
-| Downloader (multi-threaded, resume, BT / magnet) | ⬜ M3 |
-| Video & gallery parsing (16 sites to start) | 🔵 skeleton written |
-| Web capture to Markdown / PDF / DOCX | 🔵 data model written |
-| PDF / EPUB bookshelf | ⬜ M8 |
-| Translation (local Bergamot) | ⬜ M9 |
-| Localization (EN / ZH-CN / ZH-TW / RU / FR / JA / KO) | 🟡 UI strings done, M9 completes the rest |
-| Password manager (encrypted local vault + system autofill) | ⬜ M11 |
+| GeckoView integration, back / forward / reload / tabs | ✅ Done |
+| Floating capsule toolbar + standalone tab button | ✅ 0.3.1 |
+| Local database (Room / SQLite, six tables: bookmarks, history, engines, tabs, logs) | ✅ 0.3.1 |
+| Logging & backup core (run log, request log, retention rules, zip backup) | 🔵 Core done, UI in 0.4.0 |
+| UI rebuild (domain-only bar, search state, tab grid, reader mode) | 🟡 In progress for 0.4.0 |
+| Extensions (AMO store / local XPI / CRX conversion) | 🔵 Converter written, not wired |
+| Downloader (multi-thread, resume, BT / magnet) | ⬜ Planned 0.5 |
+| Video / post parsing & download (16 sites) | 🔵 Skeleton written |
+| Web capture to Markdown / PDF / DOCX | 🔵 Models written |
+| PDF / EPUB bookshelf | ⬜ Planned 0.6 |
+| Translation (on-device Bergamot) | ⬜ Planned 0.6 |
+| Localization (EN / ZH-Hans / ZH-Hant / RU / FR / JA / KO) | 🟡 7 UI locales wired |
+| Password manager (local vault + system autofill) | ⬜ Planned 0.7 |
 
-Legend: ⬜ not started · 🟡 in progress · 🔵 partial · ✅ done
+Legend: ⬜ Not started · 🟡 In progress · 🔵 Partial · ✅ Done
 
 ## Why GeckoView, not Chromium
 

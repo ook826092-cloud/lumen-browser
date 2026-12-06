@@ -30,22 +30,25 @@ La raison est pratique : **GeckoView est le seul moteur Android qui prend en cha
 
 ## État actuel
 
-Le premier jalon (M0) est volontairement modeste : **il s'installe, il s'ouvre, il navigue.**
+À ce jour 0.3.1 : **il s'installe, il s'ouvre, il navigue — et vos données survivent au redémarrage.**
 
-| Domaine | État |
+| Module | État |
 | --- | --- |
-| Intégration GeckoView, précédent / suivant / actualiser | 🟡 M0 |
-| Interface façon Safari (barre inférieure givrée, tirer pour actualiser, barre dynamique) | ⬜ M4 |
-| Extensions (boutique AMO / XPI local / conversion CRX) | 🔵 convertisseur écrit, intégration à faire |
-| Téléchargeur (multithread, reprise, BT / magnet) | ⬜ M3 |
-| Analyse vidéo et galeries (16 sites au départ) | 🔵 squelette écrit |
-| Capture web vers Markdown / PDF / DOCX | 🔵 modèle de données écrit |
-| Bibliothèque PDF / EPUB | ⬜ M8 |
-| Traduction (Bergamot local) | ⬜ M9 |
-| Localisation (EN / ZH-CN / ZH-TW / RU / FR / JA / KO) | 🟡 textes d'interface faits, le reste en M9 |
-| Gestionnaire de mots de passe (coffre chiffré local + remplissage auto) | ⬜ M11 |
+| Intégration GeckoView, précédent / suivant / actualiser / onglets | ✅ Terminé |
+| Barre flottante en capsule + bouton d'onglets séparé | ✅ 0.3.1 |
+| Base locale (Room / SQLite, six tables) | ✅ 0.3.1 |
+| Cœur journaux et sauvegarde (journal, log requêtes, règles de rétention, zip) | 🔵 Cœur terminé, UI en 0.4.0 |
+| Refonte UI (domaine seul, état de recherche, grille d'onglets, mode lecture) | 🟡 En cours pour 0.4.0 |
+| Extensions (AMO / XPI local / conversion CRX) | 🔵 Convertisseur écrit, non branché |
+| Téléchargeur (multi-fils, reprise, BT / magnet) | ⬜ Prévu 0.5 |
+| Analyse et téléchargement vidéo / posts (16 sites) | 🔵 Ossature écrite |
+| Capture web vers Markdown / PDF / DOCX | 🔵 Modèles écrits |
+| Bibliothèque PDF / EPUB | ⬜ Prévu 0.6 |
+| Traduction (Bergamot embarqué) | ⬜ Prévu 0.6 |
+| Localisation (EN / ZH-Hans / ZH-Hant / RU / FR / JA / KO) | 🟡 7 locales branchées |
+| Gestionnaire de mots de passe (coffre local + remplissage auto) | ⬜ Prévu 0.7 |
 
-Légende : ⬜ à venir · 🟡 en cours · 🔵 partiel · ✅ terminé
+Légende : ⬜ Non commencé · 🟡 En cours · 🔵 Partiel · ✅ Terminé
 
 ## Pourquoi GeckoView, pas Chromium
 

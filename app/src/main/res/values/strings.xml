@@ -58,4 +58,7 @@
     <string name="set_search_custom_hint">e.g. https://example.com/search?q=%s</string>
     <string name="set_search_custom_invalid">URL must start with http:// or https:// and contain %s</string>
     <string name="action_cancel">Cancel</string>
+    <string name="search_shortcuts">Shortcuts</string>
+    <string name="search_loading">Loading…</string>
+    <string name="search_for">Search for “%1$s”</string>
 </resources>

@@ -139,3 +139,22 @@ interface NetLogDao {
     @Query("DELETE FROM net_log WHERE id IN (SELECT id FROM net_log ORDER BY id ASC LIMIT :count)")
     suspend fun deleteOldest(count: Int): Int
 }
+
+@Dao
+interface ShortcutDao {
+
+    @Query("SELECT * FROM shortcuts ORDER BY sortOrder ASC")
+    fun observe(): Flow<List<ShortcutEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(item: ShortcutEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(items: List<ShortcutEntity>)
+
+    @Query("DELETE FROM shortcuts WHERE id = :id")
+    suspend fun delete(id: String)
+
+    @Query("SELECT COUNT(*) FROM shortcuts")
+    suspend fun count(): Int
+}

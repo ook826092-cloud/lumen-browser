@@ -65,6 +65,7 @@ import com.lumen.browser.core.store.AppSettings
 import com.lumen.browser.core.store.BookmarkStore
 import com.lumen.browser.core.UrlDisplay
 import com.lumen.browser.core.store.HistoryStore
+import com.lumen.browser.core.store.ShortcutStore
 import kotlinx.collections.immutable.persistentListOf
 import org.mozilla.geckoview.GeckoView
 import ui.feice.mochi.basic.MochiBadge
@@ -94,6 +95,7 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
     val settings = remember { AppSettings(context) }
     val bookmarks = remember { BookmarkStore(context) }
     val history = remember { HistoryStore(context) }
+    val shortcuts = remember { ShortcutStore(context) }
 
     val tabs = remember {
         TabManager(runtime, settings, history) { host, reason ->
@@ -108,6 +110,8 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
     val tab = tabs.current
     var panel by remember { mutableStateOf(Panel.NONE) }
     var aboutOpen by remember { mutableStateOf(false) }
+    var searchMode by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
 
     if (tab == null) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
@@ -123,6 +127,11 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
     }
     BackHandler(enabled = panel != Panel.NONE) {
         panel = Panel.NONE
+    }
+    // 后注册的优先：输入态开着时，返回键先退输入态
+    BackHandler(enabled = searchMode) {
+        searchMode = false
+        searchQuery = ""
     }
 
     val geckoView = remember { GeckoView(context) }
@@ -163,33 +172,19 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
         }
     }
 
+    Box(modifier.fillMaxSize()) {
     Column(
-        modifier
+        Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
         AddressBar(
             state = tab.state,
-            bookmarked = tab.state.url.isNotBlank() && bookmarks.contains(tab.state.url),
-            onSubmit = {
-                val target = tab.state.normalize(
-                    raw = tab.state.input,
-                    engine = settings.searchEngine,
-                    unwrapTracking = settings.unwrapTracking,
-                )
-                if (target == null) tab.goHome() else tab.load(target)
+            onStartSearch = {
+                searchQuery = ""
+                searchMode = true
             },
             onReload = { tab.reloadOrStop() },
-            onToggleBookmark = {
-                if (tab.state.url.isNotBlank()) {
-                    val added = bookmarks.toggle(tab.state.url, tab.state.title)
-                    Toast.makeText(
-                        context,
-                        context.getString(if (added) R.string.toast_bookmarked else R.string.toast_unbookmarked),
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                }
-            },
         )
 
         Box(Modifier.weight(1f)) {
@@ -274,6 +269,44 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
         }
     }
 
+    if (searchMode) {
+        SearchOverlay(
+            query = searchQuery,
+            onQueryChange = { searchQuery = it },
+            onSubmit = {
+                val raw = searchQuery.ifBlank { tab.state.url }
+                val target = tab.state.normalize(
+                    raw = raw,
+                    engine = settings.searchEngine,
+                    unwrapTracking = settings.unwrapTracking,
+                )
+                if (target == null) tab.goHome() else tab.load(target)
+                searchMode = false
+                searchQuery = ""
+            },
+            onCancel = {
+                searchMode = false
+                searchQuery = ""
+            },
+            shortcuts = shortcuts.items,
+            history = history.items,
+            currentTitle = tab.state.title,
+            currentUrl = tab.state.url,
+            onOpen = { url ->
+                when {
+                    url.startsWith("lumen://bookmarks") -> panel = Panel.BOOKMARKS
+                    url.startsWith("lumen://history") -> panel = Panel.HISTORY
+                    url.startsWith("lumen://settings") -> panel = Panel.SETTINGS
+                    url.startsWith("lumen://about") -> aboutOpen = true
+                    else -> tab.load(url)
+                }
+                searchMode = false
+                searchQuery = ""
+            },
+        )
+    }
+    }
+
     if (aboutOpen) {
         AlertDialog(
             onDismissRequest = { aboutOpen = false },
@@ -307,148 +340,69 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
 @Composable
 private fun AddressBar(
     state: BrowserUiState,
-    bookmarked: Boolean,
-    onSubmit: () -> Unit,
+    onStartSearch: () -> Unit,
     onReload: () -> Unit,
-    onToggleBookmark: () -> Unit,
 ) {
-    val cs = MaterialTheme.colorScheme
-    val focusManager = LocalFocusManager.current
-    val focusRequester = remember { FocusRequester() }
-    var field by remember { mutableStateOf(TextFieldValue("")) }
+    val cs = MochiTheme.colorScheme
+    val secure = state.url.startsWith("https://")
 
-    // 进入编辑态：把完整地址填进去并全选，用户一打字就替换掉
-    LaunchedEffect(state.editing) {
-        if (state.editing) {
-            val text = state.input.ifBlank { state.url }
-            field = TextFieldValue(text, selection = TextRange(0, text.length))
-            focusRequester.requestFocus()
-        }
-    }
-
+    // 常态：白色胶囊，域名居中（照 Via 的形制）。
+    // 点一下不是"在原地展开"，而是整页切成输入态（SearchOverlay），
+    // 这样键盘弹起来不会把网页挤扁。
     Box(
         Modifier
             .fillMaxWidth()
             .statusBarsPadding()
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        if (state.editing) {
-            // ── 编辑态：整条变成输入框 + 取消 ──
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .clip(CircleShape)
+                .background(cs.surfaceContainerLowest)
+                .border(0.8.dp, cs.outline.copy(alpha = 0.22f), CircleShape)
+                .clickable(onClick = onStartSearch)
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MochiIonicon(
+                name = if (secure) "lock-closed" else "globe",
+                size = 17.dp,
+                tint = if (secure) cs.onSurfaceVariant else cs.outline,
+                contentDescription = stringResource(
+                    if (secure) R.string.cd_secure else R.string.cd_insecure,
+                ),
+            )
+
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.Center,
             ) {
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(CircleShape)
-                        .background(cs.surfaceContainerLowest)
-                        .border(0.8.dp, cs.outline.copy(alpha = 0.28f), CircleShape)
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    MochiIonicon(
-                        name = "search",
-                        size = 18.dp,
-                        tint = cs.onSurfaceVariant,
-                        contentDescription = null,
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    BasicTextField(
-                        value = field,
-                        onValueChange = {
-                            field = it
-                            state.input = it.text
-                        },
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(
-                            color = cs.onSurface,
-                            fontSize = 15.sp,
-                        ),
-                        cursorBrush = SolidColor(cs.primary),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-                        keyboardActions = KeyboardActions(onGo = {
-                            state.editing = false
-                            focusManager.clearFocus()
-                            onSubmit()
-                        }),
-                        modifier = Modifier
-                            .weight(1f)
-                            .focusRequester(focusRequester),
-                    )
-                }
-                Spacer(Modifier.width(4.dp))
                 Text(
-                    text = stringResource(R.string.action_cancel),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = cs.primary,
-                    modifier = Modifier
-                        .clickable {
-                            state.editing = false
-                            state.input = ""
-                            focusManager.clearFocus()
-                        }
-                        .padding(horizontal = 10.dp, vertical = 10.dp),
+                    text = UrlDisplay.mainDomain(state.url),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                    color = if (state.url.isBlank()) cs.onSurfaceVariant else cs.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-        } else {
-            // ── 常态：白色胶囊，域名居中（照 Via 的形制）──
-            val secure = state.url.startsWith("https://")
-            Row(
+
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
+                    .size(32.dp)
                     .clip(CircleShape)
-                    .background(cs.surfaceContainerLowest)
-                    .border(0.8.dp, cs.outline.copy(alpha = 0.22f), CircleShape)
-                    .clickable {
-                        state.input = state.url
-                        state.editing = true
-                    }
-                    .padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .clickable(onClick = onReload),
+                contentAlignment = Alignment.Center,
             ) {
                 MochiIonicon(
-                    name = if (secure) "lock-closed" else "globe",
-                    size = 17.dp,
-                    tint = if (secure) cs.onSurfaceVariant else cs.outline,
+                    name = if (state.loading) "close" else "refresh",
+                    size = 20.dp,
+                    tint = cs.onSurface,
                     contentDescription = stringResource(
-                        if (secure) R.string.cd_secure else R.string.cd_insecure,
+                        if (state.loading) R.string.cd_stop else R.string.cd_reload,
                     ),
                 )
-
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = UrlDisplay.mainDomain(state.url),
-                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
-                        color = cs.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .clickable { onReload() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    MochiIonicon(
-                        name = if (state.loading) "close" else "refresh",
-                        size = 20.dp,
-                        tint = cs.onSurface,
-                        contentDescription = stringResource(
-                            if (state.loading) R.string.cd_stop else R.string.cd_reload,
-                        ),
-                    )
-                }
             }
         }
     }

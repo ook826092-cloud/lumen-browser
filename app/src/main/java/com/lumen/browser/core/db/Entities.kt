@@ -72,3 +72,15 @@ data class NetLogEntity(
     val respPreview: String = "",
     val source: String = "API",
 )
+
+/** 输入态的快捷方式入口。跟书签分开：书签是"收藏的网页"，这个是"常去的入口"。 */
+@Entity(tableName = "shortcuts", indices = [Index("sortOrder")])
+data class ShortcutEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val url: String,
+    /** letter：色块+首字；favicon：抓站点图标；image：用户选的图 */
+    val iconType: String = "letter",
+    val iconValue: String = "",
+    val sortOrder: Int = 0,
+)

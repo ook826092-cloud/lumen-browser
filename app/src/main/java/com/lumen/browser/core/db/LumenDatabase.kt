@@ -19,8 +19,9 @@ import androidx.room.RoomDatabase
         TabEntity::class,
         RunLogEntity::class,
         NetLogEntity::class,
+        ShortcutEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class LumenDatabase : RoomDatabase() {
@@ -31,6 +32,7 @@ abstract class LumenDatabase : RoomDatabase() {
     abstract fun tabs(): TabDao
     abstract fun runLog(): RunLogDao
     abstract fun netLog(): NetLogDao
+    abstract fun shortcuts(): ShortcutDao
 
     companion object {
 
@@ -43,7 +45,7 @@ abstract class LumenDatabase : RoomDatabase() {
                 LumenDatabase::class.java,
                 NAME,
             )
-                // 第一版没有历史包袱；以后加版本必须补 Migration，不许用这个兜底
+                .addMigrations(MIGRATION_1_2)
                 .build()
                 .also { instance = it }
         }
@@ -57,5 +59,25 @@ abstract class LumenDatabase : RoomDatabase() {
         }
 
         const val NAME = "lumen.db"
+    }
+
+    /** v2：输入态要用的快捷方式表。只加表，不动旧表。 */
+    private val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+        override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `shortcuts` (
+                    `id` TEXT NOT NULL,
+                    `title` TEXT NOT NULL,
+                    `url` TEXT NOT NULL,
+                    `iconType` TEXT NOT NULL,
+                    `iconValue` TEXT NOT NULL,
+                    `sortOrder` INTEGER NOT NULL,
+                    PRIMARY KEY(`id`)
+                )
+                """.trimIndent(),
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_shortcuts_sortOrder` ON `shortcuts` (`sortOrder`)")
+        }
     }
 }
