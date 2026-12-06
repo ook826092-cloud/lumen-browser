@@ -59,4 +59,16 @@
     <string name="set_search_custom_invalid">주소는 http:// 또는 https://로 시작하고 %s를 포함해야 합니다</string>
     <string name="action_cancel">취소</string>
     <string name="engine_ecosia">Ecosia</string>
+    <string name="menu_desktop_site">데스크톱 사이트 요청</string>
+    <string name="menu_privacy_report">개인정보 보호 리포트</string>
+    <string name="menu_translate">웹사이트 번역</string>
+    <string name="menu_hide_distractions">방해 요소 숨기기</string>
+    <string name="menu_site_settings">사이트 설정</string>
+    <string name="menu_content_blockers">콘텐츠 차단기</string>
+    <string name="menu_show_reader">리더 보기</string>
+    <string name="menu_on">켜짐</string>
+    <string name="menu_off">꺼짐</string>
+    <string name="toast_coming_05">이 기능은 0.5에 들어갑니다</string>
+    <string name="toast_coming_06">이 기능은 0.6에 들어갑니다</string>
+    <string name="menu_browser_settings">브라우저 설정</string>
 </resources>

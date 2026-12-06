@@ -62,4 +62,16 @@
     <string name="search_loading">Loading…</string>
     <string name="search_for">Search for “%1$s”</string>
     <string name="engine_ecosia">Ecosia</string>
+    <string name="menu_desktop_site">Request Desktop Site</string>
+    <string name="menu_privacy_report">Privacy Report</string>
+    <string name="menu_translate">Translate Website</string>
+    <string name="menu_hide_distractions">Hide Distracting Items</string>
+    <string name="menu_site_settings">Website Settings</string>
+    <string name="menu_content_blockers">Content Blockers</string>
+    <string name="menu_show_reader">Show Reader</string>
+    <string name="menu_on">On</string>
+    <string name="menu_off">Off</string>
+    <string name="toast_coming_05">Coming in 0.5</string>
+    <string name="toast_coming_06">Coming in 0.6</string>
+    <string name="menu_browser_settings">Browser Settings</string>
 </resources>

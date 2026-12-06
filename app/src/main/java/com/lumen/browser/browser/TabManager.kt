@@ -136,6 +136,24 @@ class BrowserTab(
         if (state.loading) session.stop() else session.reload()
     }
 
+    /**
+     * 切桌面版 / 移动版。
+     *
+     * GeckoSessionSettings 是不可变的，只能整个换一份：
+     * 拿当前 settings 拷贝一份 Builder，改掉 UA 模式，再塞回 session。
+     */
+    fun setDesktopMode(on: Boolean) {
+        val mode = if (on) {
+            GeckoSessionSettings.USER_AGENT_MODE_DESKTOP
+        } else {
+            GeckoSessionSettings.USER_AGENT_MODE_MOBILE
+        }
+        val current = session.settings
+        session.settings = GeckoSessionSettings.Builder(current)
+            .userAgentMode(mode)
+            .build()
+    }
+
     fun close() {
         runCatching { session.close() }
     }

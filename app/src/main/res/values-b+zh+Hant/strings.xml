@@ -59,4 +59,16 @@
     <string name="set_search_custom_invalid">網址需以 http:// 或 https:// 開頭，並包含 %s</string>
     <string name="action_cancel">取消</string>
     <string name="engine_ecosia">Ecosia</string>
+    <string name="menu_desktop_site">請求桌面網站</string>
+    <string name="menu_privacy_report">隱私報告</string>
+    <string name="menu_translate">翻譯網站</string>
+    <string name="menu_hide_distractions">隱藏干擾項目</string>
+    <string name="menu_site_settings">網站設定</string>
+    <string name="menu_content_blockers">內容阻擋</string>
+    <string name="menu_show_reader">顯示閱讀器</string>
+    <string name="menu_on">開</string>
+    <string name="menu_off">關</string>
+    <string name="toast_coming_05">這個功能排在 0.5</string>
+    <string name="toast_coming_06">這個功能排在 0.6</string>
+    <string name="menu_browser_settings">瀏覽器設定</string>
 </resources>

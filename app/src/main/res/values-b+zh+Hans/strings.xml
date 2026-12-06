@@ -62,4 +62,16 @@
     <string name="search_loading">正在加载…</string>
     <string name="search_for">搜索“%1$s”</string>
     <string name="engine_ecosia">Ecosia</string>
+    <string name="menu_desktop_site">请求桌面网站</string>
+    <string name="menu_privacy_report">隐私报告</string>
+    <string name="menu_translate">翻译网站</string>
+    <string name="menu_hide_distractions">隐藏干扰项</string>
+    <string name="menu_site_settings">网站设置</string>
+    <string name="menu_content_blockers">内容拦截</string>
+    <string name="menu_show_reader">显示阅读器</string>
+    <string name="menu_on">开</string>
+    <string name="menu_off">关</string>
+    <string name="toast_coming_05">这个功能排在 0.5</string>
+    <string name="toast_coming_06">这个功能排在 0.6</string>
+    <string name="menu_browser_settings">浏览器设置</string>
 </resources>

@@ -59,4 +59,16 @@
     <string name="set_search_custom_invalid">Адрес должен начинаться с http:// или https:// и содержать %s</string>
     <string name="action_cancel">Отмена</string>
     <string name="engine_ecosia">Ecosia</string>
+    <string name="menu_desktop_site">Версия для ПК</string>
+    <string name="menu_privacy_report">Отчёт о приватности</string>
+    <string name="menu_translate">Перевести сайт</string>
+    <string name="menu_hide_distractions">Скрыть отвлекающие элементы</string>
+    <string name="menu_site_settings">Настройки сайта</string>
+    <string name="menu_content_blockers">Блокировщики контента</string>
+    <string name="menu_show_reader">Показать читалку</string>
+    <string name="menu_on">Вкл</string>
+    <string name="menu_off">Выкл</string>
+    <string name="toast_coming_05">Появится в 0.5</string>
+    <string name="toast_coming_06">Появится в 0.6</string>
+    <string name="menu_browser_settings">Настройки браузера</string>
 </resources>

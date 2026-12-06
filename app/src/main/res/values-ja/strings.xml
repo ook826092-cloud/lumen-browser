@@ -59,4 +59,16 @@
     <string name="set_search_custom_invalid">URL は http:// または https:// で始まり、%s を含む必要があります</string>
     <string name="action_cancel">キャンセル</string>
     <string name="engine_ecosia">Ecosia</string>
+    <string name="menu_desktop_site">デスクトップサイトを表示</string>
+    <string name="menu_privacy_report">プライバシーレポート</string>
+    <string name="menu_translate">ウェブサイトを翻訳</string>
+    <string name="menu_hide_distractions">邪魔な項目を非表示</string>
+    <string name="menu_site_settings">サイト設定</string>
+    <string name="menu_content_blockers">コンテンツブロッカー</string>
+    <string name="menu_show_reader">リーダーを表示</string>
+    <string name="menu_on">オン</string>
+    <string name="menu_off">オフ</string>
+    <string name="toast_coming_05">この機能は 0.5 で入ります</string>
+    <string name="toast_coming_06">この機能は 0.6 で入ります</string>
+    <string name="menu_browser_settings">ブラウザ設定</string>
 </resources>

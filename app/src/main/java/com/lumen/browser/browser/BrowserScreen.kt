@@ -66,12 +66,9 @@ import com.lumen.browser.core.store.BookmarkStore
 import com.lumen.browser.core.UrlDisplay
 import com.lumen.browser.core.store.HistoryStore
 import com.lumen.browser.core.store.ShortcutStore
-import kotlinx.collections.immutable.persistentListOf
 import org.mozilla.geckoview.GeckoView
 import ui.feice.mochi.basic.MochiBadge
 import ui.feice.mochi.basic.MochiBarIconButton
-import ui.feice.mochi.basic.MochiBarIconDropdown
-import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.MochiSkeleton
 import ui.feice.mochi.icons.MochiIonicon
 import ui.feice.mochi.shape.MochiCapsule
@@ -112,6 +109,10 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
     var aboutOpen by remember { mutableStateOf(false) }
     var searchMode by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
+    var menuOpen by remember { mutableStateOf(false) }
+    var desktopMode by remember { mutableStateOf(false) }
+    var textScale by remember { mutableStateOf(100) }
+    var blockersOn by remember { mutableStateOf(true) }
 
     if (tab == null) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
@@ -259,6 +260,7 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
                 onBack = { tab.session.goBack() },
                 onForward = { tab.session.goForward() },
                 onTabs = { panel = Panel.TABS },
+                onOpenMenu = { menuOpen = true },
                 onHome = { tab.goHome() },
                 onBookmarks = { panel = Panel.BOOKMARKS },
                 onHistory = { panel = Panel.HISTORY },
@@ -305,6 +307,44 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
         )
     }
     }
+
+    PageMenu(
+        visible = menuOpen,
+        onDismiss = { menuOpen = false },
+        desktopMode = desktopMode,
+        onToggleDesktop = {
+            desktopMode = !desktopMode
+            tab.setDesktopMode(desktopMode)
+            tab.reloadOrStop()
+        },
+        trackerCount = 0,
+        blockersOn = blockersOn,
+        onToggleBlockers = {
+            blockersOn = !blockersOn
+            Toast.makeText(context, context.getString(R.string.toast_coming_05), Toast.LENGTH_SHORT).show()
+        },
+        textScale = textScale,
+        onTextScale = { textScale = it },
+        onOpenSettings = {
+            menuOpen = false
+            panel = Panel.SETTINGS
+        },
+        onOpenHistory = {
+            menuOpen = false
+            panel = Panel.HISTORY
+        },
+        onAction = { action ->
+            when (action) {
+                PageMenuAction.PRIVACY_REPORT ->
+                    Toast.makeText(context, context.getString(R.string.toast_coming_05), Toast.LENGTH_SHORT).show()
+                PageMenuAction.TRANSLATE,
+                PageMenuAction.HIDE_DISTRACTIONS,
+                PageMenuAction.SITE_SETTINGS,
+                PageMenuAction.SHOW_READER ->
+                    Toast.makeText(context, context.getString(R.string.toast_coming_06), Toast.LENGTH_SHORT).show()
+            }
+        },
+    )
 
     if (aboutOpen) {
         AlertDialog(
@@ -426,14 +466,13 @@ private fun FloatingBar(
     onBack: () -> Unit,
     onForward: () -> Unit,
     onTabs: () -> Unit,
+    onOpenMenu: () -> Unit,
     onHome: () -> Unit,
     onBookmarks: () -> Unit,
     onHistory: () -> Unit,
     onSettings: () -> Unit,
     onAbout: () -> Unit,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
-
     // 浮在网页上的栏做不了真玻璃（GeckoView 不能当取样源），
     // 但可以靠「几乎不透明的纯色 + 一圈描边 + 两层投影」把层次做出来：
     // 描边给出边界，投影给出高度，比死白压死白清楚得多。
@@ -442,29 +481,6 @@ private fun FloatingBar(
     val barEdge = if (cs.isDark) Color(0x1FFFFFFF) else Color(0x14000000)
     val shadowAmbient = if (cs.isDark) Color(0x59000000) else Color(0x12000000)
     val shadowSpot = if (cs.isDark) Color(0x7A000000) else Color(0x24000000)
-
-    val menuItems = persistentListOf(
-        MochiItem(
-            label = stringResource(R.string.menu_home),
-            icon = { tint -> MochiIonicon("home", tint = tint, size = 20.dp) },
-        ),
-        MochiItem(
-            label = stringResource(R.string.menu_bookmarks),
-            icon = { tint -> MochiIonicon("bookmark", tint = tint, size = 20.dp) },
-        ),
-        MochiItem(
-            label = stringResource(R.string.menu_history),
-            icon = { tint -> MochiIonicon("time", tint = tint, size = 20.dp) },
-        ),
-        MochiItem(
-            label = stringResource(R.string.menu_settings),
-            icon = { tint -> MochiIonicon("cog", tint = tint, size = 20.dp) },
-        ),
-        MochiItem(
-            label = stringResource(R.string.menu_about),
-            icon = { tint -> MochiIonicon("information-circle", tint = tint, size = 20.dp) },
-        ),
-    )
 
     Row(
         modifier = modifier
@@ -500,22 +516,8 @@ private fun FloatingBar(
             MochiBarIconButton(onClick = onBookmarks, modifier = Modifier.size(52.dp)) {
                 MochiIonicon("bookmark", contentDescription = stringResource(R.string.menu_bookmarks))
             }
-            MochiBarIconDropdown(
-                expanded = menuOpen,
-                onExpandedChange = { menuOpen = it },
-                modifier = Modifier.size(52.dp),
-                items = menuItems,
-                onItemClick = { index ->
-                    menuOpen = false
-                    when (index) {
-                        0 -> onHome()
-                        1 -> onBookmarks()
-                        2 -> onHistory()
-                        3 -> onSettings()
-                        4 -> onAbout()
-                    }
-                },
-            ) {
+            // 点它从按钮位置向上长出 PageMenu（35.2 定稿），不再用系统下拉。
+            MochiBarIconButton(onClick = onOpenMenu, modifier = Modifier.size(52.dp)) {
                 MochiIonicon("ellipsis-vertical", contentDescription = stringResource(R.string.cd_more))
             }
         }

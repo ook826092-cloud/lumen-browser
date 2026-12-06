@@ -59,4 +59,16 @@
     <string name="set_search_custom_invalid">L\'adresse doit commencer par http:// ou https:// et contenir %s</string>
     <string name="action_cancel">Annuler</string>
     <string name="engine_ecosia">Ecosia</string>
+    <string name="menu_desktop_site">Version bureau</string>
+    <string name="menu_privacy_report">Rapport de confidentialité</string>
+    <string name="menu_translate">Traduire le site</string>
+    <string name="menu_hide_distractions">Masquer les éléments gênants</string>
+    <string name="menu_site_settings">Réglages du site</string>
+    <string name="menu_content_blockers">Bloqueurs de contenu</string>
+    <string name="menu_show_reader">Afficher le lecteur</string>
+    <string name="menu_on">Oui</string>
+    <string name="menu_off">Non</string>
+    <string name="toast_coming_05">Disponible en 0.5</string>
+    <string name="toast_coming_06">Disponible en 0.6</string>
+    <string name="menu_browser_settings">Réglages du navigateur</string>
 </resources>
