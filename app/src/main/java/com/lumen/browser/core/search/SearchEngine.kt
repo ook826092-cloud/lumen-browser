@@ -55,6 +55,8 @@ object SearchEngines {
         BuiltinEngine("bing", R.string.engine_bing, "https://cn.bing.com/search?q="),
         BuiltinEngine("google", R.string.engine_google, "https://www.google.com/search?q="),
         BuiltinEngine("ddg", R.string.engine_ddg, "https://duckduckgo.com/?q="),
+        // Ecosia：德国环保搜索引擎，广告收入拿去种树，结果由 Bing 提供
+        BuiltinEngine("ecosia", R.string.engine_ecosia, "https://www.ecosia.org/search?q="),
         BuiltinEngine("baidu", R.string.engine_baidu, "https://www.baidu.com/s?wd="),
         BuiltinEngine("yandex", R.string.engine_yandex, "https://yandex.com/search/?text="),
     )

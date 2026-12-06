@@ -58,4 +58,5 @@
     <string name="set_search_custom_hint">ex. https://example.com/search?q=%s</string>
     <string name="set_search_custom_invalid">L\'adresse doit commencer par http:// ou https:// et contenir %s</string>
     <string name="action_cancel">Annuler</string>
+    <string name="engine_ecosia">Ecosia</string>
 </resources>

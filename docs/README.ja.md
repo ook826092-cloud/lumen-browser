@@ -45,6 +45,7 @@ Lumen（中国語名「流光」）は、ゼロから書いた Android ブラウ
 | Web キャプチャ → Markdown / PDF / DOCX | 🔵 モデル実装済み |
 | PDF / EPUB ブックシェルフ | ⬜ 0.6 予定 |
 | 翻訳（オンデバイス Bergamot） | ⬜ 0.6 予定 |
+| 内蔵検索エンジン（Bing / Google / DuckDuckGo / Ecosia / Baidu / Yandex） | ✅ 6 個、切替可 |
 | 多言語（英 / 簡中 / 繁中 / 露 / 仏 / 日 / 韓） | 🟡 7 言語の UI 文言を接続済み |
 | パスワードマネージャー（ローカル保管庫 + システム自動入力） | ⬜ 0.7 予定 |
 

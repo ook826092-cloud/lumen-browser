@@ -58,4 +58,5 @@
     <string name="set_search_custom_hint">例如 https://example.com/search?q=%s</string>
     <string name="set_search_custom_invalid">網址需以 http:// 或 https:// 開頭，並包含 %s</string>
     <string name="action_cancel">取消</string>
+    <string name="engine_ecosia">Ecosia</string>
 </resources>

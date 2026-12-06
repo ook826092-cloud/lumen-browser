@@ -45,6 +45,7 @@ La raison est pratique : **GeckoView est le seul moteur Android qui prend en cha
 | Capture web vers Markdown / PDF / DOCX | 🔵 Modèles écrits |
 | Bibliothèque PDF / EPUB | ⬜ Prévu 0.6 |
 | Traduction (Bergamot embarqué) | ⬜ Prévu 0.6 |
+| Moteurs de recherche intégrés (Bing / Google / DuckDuckGo / Ecosia / Baidu / Yandex) | ✅ 6, commutables |
 | Localisation (EN / ZH-Hans / ZH-Hant / RU / FR / JA / KO) | 🟡 7 locales branchées |
 | Gestionnaire de mots de passe (coffre local + remplissage auto) | ⬜ Prévu 0.7 |
 

@@ -61,4 +61,5 @@
     <string name="search_shortcuts">快捷方式</string>
     <string name="search_loading">正在加载…</string>
     <string name="search_for">搜索“%1$s”</string>
+    <string name="engine_ecosia">Ecosia</string>
 </resources>

@@ -61,4 +61,5 @@
     <string name="search_shortcuts">Shortcuts</string>
     <string name="search_loading">Loading…</string>
     <string name="search_for">Search for “%1$s”</string>
+    <string name="engine_ecosia">Ecosia</string>
 </resources>

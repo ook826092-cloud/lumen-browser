@@ -58,4 +58,5 @@
     <string name="set_search_custom_hint">например https://example.com/search?q=%s</string>
     <string name="set_search_custom_invalid">Адрес должен начинаться с http:// или https:// и содержать %s</string>
     <string name="action_cancel">Отмена</string>
+    <string name="engine_ecosia">Ecosia</string>
 </resources>

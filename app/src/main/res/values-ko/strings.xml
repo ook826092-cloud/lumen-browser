@@ -58,4 +58,5 @@
     <string name="set_search_custom_hint">예: https://example.com/search?q=%s</string>
     <string name="set_search_custom_invalid">주소는 http:// 또는 https://로 시작하고 %s를 포함해야 합니다</string>
     <string name="action_cancel">취소</string>
+    <string name="engine_ecosia">Ecosia</string>
 </resources>

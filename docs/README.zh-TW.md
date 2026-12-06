@@ -45,6 +45,7 @@ Lumen（中文名「流光」）是一個從零開始寫的 Android 瀏覽器。
 | 網頁擷取匯出 Markdown / PDF / DOCX | 🔵 模型已寫 |
 | PDF / EPUB 書櫃 | ⬜ 排 0.6 |
 | 翻譯（本機 Bergamot） | ⬜ 排 0.6 |
+| 內建搜尋引擎（Bing / Google / DuckDuckGo / Ecosia / 百度 / Yandex） | ✅ 6 個，可切換 |
 | 多語言（英 / 簡中 / 繁中 / 俄 / 法 / 日 / 韓） | 🟡 7 種介面文案已接入 |
 | 密碼管理員（本機加密保險箱 + 系統自動填入） | ⬜ 排 0.7 |
 

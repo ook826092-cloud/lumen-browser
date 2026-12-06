@@ -45,6 +45,7 @@ Lumen(중국어 이름 「流光」)은 처음부터 직접 작성한 Android �
 | 웹 캡처 → Markdown / PDF / DOCX | 🔵 모델 작성됨 |
 | PDF / EPUB 책장 | ⬜ 0.6 예정 |
 | 번역 (온디바이스 Bergamot) | ⬜ 0.6 예정 |
+| 내장 검색 엔진 (Bing / Google / DuckDuckGo / Ecosia / Baidu / Yandex) | ✅ 6개, 전환 가능 |
 | 다국어 (영 / 간중 / 번중 / 러 / 불 / 일 / 한) | 🟡 7개 언어 UI 문구 연결됨 |
 | 비밀번호 관리자 (로컬 보관함 + 시스템 자동 입력) | ⬜ 0.7 예정 |
 

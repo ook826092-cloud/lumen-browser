@@ -45,6 +45,7 @@ As of 0.3.1: **it installs, it opens, it browses — and your data survives rest
 | Web capture to Markdown / PDF / DOCX | 🔵 Models written |
 | PDF / EPUB bookshelf | ⬜ Planned 0.6 |
 | Translation (on-device Bergamot) | ⬜ Planned 0.6 |
+| Built-in search engines (Bing / Google / DuckDuckGo / Ecosia / Baidu / Yandex) | ✅ 6, switchable |
 | Localization (EN / ZH-Hans / ZH-Hant / RU / FR / JA / KO) | 🟡 7 UI locales wired |
 | Password manager (local vault + system autofill) | ⬜ Planned 0.7 |
 
