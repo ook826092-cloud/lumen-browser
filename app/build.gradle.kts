@@ -16,10 +16,17 @@ android {
         applicationId = "com.lumen.browser"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.2.4-alpha01"
+        versionCode = 7
+        versionName = "0.2.5-alpha01"
 
         vectorDrawables.useSupportLibrary = true
+
+        // 只出 arm64-v8a 单 ABI。GeckoView 本来只接 arm64，
+        // 包里出现的 armeabi-v7a / x86 / x86_64 全是某个 AndroidX 依赖顺手带进来的小库，
+        // 留着只会让安装器误判成"四合一包"，还白占体积。
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
 
         buildConfigField("String", "GECKO_VERSION", "\"${libs.versions.geckoview.get()}\"")
     }

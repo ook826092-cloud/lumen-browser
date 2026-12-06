@@ -11,6 +11,12 @@ GitHub Actions 会用 `## [版本号]` 这一节的内容作为 Release 说明�
 
 ---
 
+## [0.2.5-alpha01] - 2026-12-06
+
+### 修复
+
+- **包里混进 32 位和 x86 库**：`androidx.graphics.path` 这类依赖自带全 ABI 的 `.so`，导致安装器显示四个 ABI。构建加 `abiFilters = arm64-v8a`，从现在起只出 arm64 单 ABI，包体也会小一点
+
 ## [0.2.4-alpha01] - 2026-12-06
 
 ### 修复
