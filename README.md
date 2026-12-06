@@ -16,6 +16,8 @@
 [![Min SDK](https://img.shields.io/badge/minSdk-26-green.svg)](#)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a-orange.svg)](#)
 
+**简体中文** · [繁體中文](docs/README.zh-TW.md) · [English](docs/README.en.md) · [Русский](docs/README.ru.md) · [Français](docs/README.fr.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md)
+
 </div>
 
 ---
@@ -65,8 +67,8 @@ CEF 是桌面方案，只支持 Windows / macOS / Linux，Android 上没有。Cr
 | 网络 | OkHttp 5 |
 | HTML 解析 | jsoup |
 | 下载 | OkHttp 多线程 + 断点续传；BT 走 jlibtorrent |
-| PDF 渲染 | PDF.js（WebView 本地加载） |
-| EPUB | Readium Kotlin Toolkit |
+| PDF 渲染 | 系统 PdfRenderer（P1 上 PDFium 补文本层） |
+| EPUB / MOBI / FB2 / CBZ | foliate-js（GeckoView 内部页） |
 | PDF 生成 | PdfBox-Android |
 | 扫码 | ZXing |
 | OCR | Tesseract |
