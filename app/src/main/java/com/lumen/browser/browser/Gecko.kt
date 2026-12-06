@@ -26,8 +26,10 @@ object Gecko {
                     .aboutConfigEnabled(true)
                     .extensionsWebAPIEnabled(true)
                     .javaScriptEnabled(true)
-                    // 跟随系统字号：系统调大字体，网页正文一起变大
-                    .automaticFontSizeAdjustment(true)
+                    // 关掉字体膨胀：否则 CSS 未到达时内核会先按桌面排版放大文字，
+                    // 样式一到又缩回去，视觉上就是"字突然变大再正常"。
+                    .fontInflation(false)
+                    .automaticFontSizeAdjustment(false)
                     .build()
             ).also { instance = it }
         }

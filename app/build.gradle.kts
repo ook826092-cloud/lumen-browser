@@ -16,8 +16,8 @@ android {
         applicationId = "com.lumen.browser"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.2.2-alpha01"
+        versionCode = 5
+        versionName = "0.2.3-alpha01"
 
         vectorDrawables.useSupportLibrary = true
 

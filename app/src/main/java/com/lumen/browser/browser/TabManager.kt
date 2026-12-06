@@ -11,6 +11,7 @@ import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.GeckoSessionSettings
 
 /**
  * 一个标签页 = 一个 GeckoSession + 一份 UI 状态 + 一个重定向守卫。
@@ -27,7 +28,14 @@ class BrowserTab(
 ) {
 
     val state = BrowserUiState()
-    val session = GeckoSession()
+
+    /** 一开始就按移动端要页面：viewport 与 UA 都锁 mobile，省掉"先桌面再回退"的一轮。 */
+    val session = GeckoSession(
+        GeckoSessionSettings.Builder()
+            .viewportMode(GeckoSessionSettings.VIEWPORT_MODE_MOBILE)
+            .userAgentMode(GeckoSessionSettings.USER_AGENT_MODE_MOBILE)
+            .build()
+    )
 
     private val guard = RedirectGuard(
         mode = { settings.redirectMode },
@@ -107,8 +115,9 @@ class BrowserTab(
     }
 
     fun goHome() {
+        // 只停掉当前加载，不再多发一次 about:blank；起始页是 Compose 盖在上面的
+        runCatching { session.stop() }
         state.resetToStart()
-        session.loadUri("about:blank")
     }
 
     fun reloadOrStop() {
