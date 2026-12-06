@@ -25,6 +25,9 @@ class BrowserUiState {
     /** 起始页可见（还没访问任何网页） */
     var showStart by mutableStateOf(true)
 
+    /** 当前页是否已经画出第一帧；没画之前盖遮罩，避免闪一下桌面版大字 */
+    var firstPaint by mutableStateOf(false)
+
     /** 用户正在改地址栏时，不要用页面回调把输入框冲掉 */
     var editing by mutableStateOf(false)
 
@@ -35,6 +38,7 @@ class BrowserUiState {
         progress = 0
         loading = false
         showStart = true
+        firstPaint = false
         editing = false
     }
 

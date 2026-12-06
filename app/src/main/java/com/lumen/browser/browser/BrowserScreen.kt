@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Tab
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -149,6 +150,18 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
                 factory = { geckoView },
                 modifier = Modifier.fillMaxSize(),
             )
+
+            if (!tab.state.showStart && !tab.state.firstPaint) {
+                // 首帧未出：先用底色盖住内核，避免闪一下桌面版大字
+                Surface(
+                    color = MaterialTheme.colorScheme.background,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(strokeWidth = 2.5.dp)
+                    }
+                }
+            }
 
             if (tab.state.showStart) {
                 StartPage(

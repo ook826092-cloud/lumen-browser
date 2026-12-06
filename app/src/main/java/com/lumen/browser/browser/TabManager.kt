@@ -49,11 +49,14 @@ class BrowserTab(
                 if (url == "about:blank") return
                 state.loading = true
                 state.showStart = false
+                state.firstPaint = false
             }
 
             override fun onPageStop(session: GeckoSession, success: Boolean) {
                 state.loading = false
                 state.progress = 0
+                // 兜底：某些页面不触发首帧回调，加载结束也放行
+                state.firstPaint = true
                 if (success && state.url.isNotBlank()) {
                     history.record(state.url, state.title)
                 }
@@ -101,6 +104,10 @@ class BrowserTab(
         session.contentDelegate = object : GeckoSession.ContentDelegate {
             override fun onTitleChange(session: GeckoSession, title: String?) {
                 state.title = title.orEmpty()
+            }
+
+            override fun onFirstContentfulPaint(session: GeckoSession) {
+                state.firstPaint = true
             }
         }
 
