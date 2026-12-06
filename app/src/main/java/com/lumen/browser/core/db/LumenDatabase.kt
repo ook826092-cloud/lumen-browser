@@ -58,26 +58,27 @@ abstract class LumenDatabase : RoomDatabase() {
             }
         }
 
+        /** v2：输入态要用的快捷方式表。只加表，不动旧表。 */
+        private val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `shortcuts` (
+                        `id` TEXT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `url` TEXT NOT NULL,
+                        `iconType` TEXT NOT NULL,
+                        `iconValue` TEXT NOT NULL,
+                        `sortOrder` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_shortcuts_sortOrder` ON `shortcuts` (`sortOrder`)")
+            }
+        }
+
         const val NAME = "lumen.db"
     }
 
-    /** v2：输入态要用的快捷方式表。只加表，不动旧表。 */
-    private val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
-        override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
-            db.execSQL(
-                """
-                CREATE TABLE IF NOT EXISTS `shortcuts` (
-                    `id` TEXT NOT NULL,
-                    `title` TEXT NOT NULL,
-                    `url` TEXT NOT NULL,
-                    `iconType` TEXT NOT NULL,
-                    `iconValue` TEXT NOT NULL,
-                    `sortOrder` INTEGER NOT NULL,
-                    PRIMARY KEY(`id`)
-                )
-                """.trimIndent(),
-            )
-            db.execSQL("CREATE INDEX IF NOT EXISTS `index_shortcuts_sortOrder` ON `shortcuts` (`sortOrder`)")
-        }
-    }
 }
