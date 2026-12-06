@@ -74,4 +74,6 @@
     <string name="start_privacy_title">Rapport de confidentialité</string>
     <string name="start_privacy_count">%1$d traqueurs bloqués ces 7 derniers jours</string>
     <string name="start_privacy_empty">Aucun traqueur ces 7 derniers jours</string>
+    <string name="tabs_done">Terminé</string>
+    <string name="tabs_count">%1$d onglets</string>
 </resources>

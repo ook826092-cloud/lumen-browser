@@ -77,4 +77,6 @@
     <string name="start_privacy_title">隐私报告</string>
     <string name="start_privacy_count">过去七天，帮你挡了 %1$d 个跟踪器</string>
     <string name="start_privacy_empty">过去七天，没有发现跟踪器</string>
+    <string name="tabs_done">完成</string>
+    <string name="tabs_count">%1$d 个标签</string>
 </resources>

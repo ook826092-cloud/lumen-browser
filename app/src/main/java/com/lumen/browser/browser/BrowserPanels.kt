@@ -1,6 +1,16 @@
 package com.lumen.browser.browser
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,6 +55,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lumen.browser.R
+import com.lumen.browser.core.UrlDisplay
 import com.lumen.browser.core.search.CustomEngine
 import com.lumen.browser.core.search.SearchProvider
 import com.lumen.browser.core.store.AppSettings
@@ -99,57 +110,161 @@ fun TabsPanel(
     onClose: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    PanelScaffold(
-        title = stringResource(R.string.tabs_title),
-        onDismiss = onDismiss,
-        actions = {
-            IconButton(onClick = onNew) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.tab_new))
+    val dark = ui.feice.mochi.theme.MochiTheme.colorScheme.isDark
+    val cardColor = if (dark) Color(0xFF23282B) else Color.White
+    val wellColor = if (dark) Color(0xFF1A1E20) else Color(0xFFEDF1F3)
+    val edge = if (dark) Color(0x1FFFFFFF) else Color(0x0F000000)
+    val accent = Color(0xFF0A84FF)
+
+    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            // 顶栏：标题 + 完成
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.tabs_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.tabs_done), color = accent)
+                }
             }
-        },
-    ) {
-        LazyColumn(Modifier.fillMaxSize()) {
-            itemsIndexed(tabs.tabs) { index, tab ->
-                val selected = index == tabs.currentIndex
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            if (selected) MaterialTheme.colorScheme.surfaceVariant
-                            else MaterialTheme.colorScheme.background
-                        )
-                        .clickable { onSelect(index) }
-                        .padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = tab.state.title.ifBlank {
-                                tab.state.url.ifBlank { stringResource(R.string.tab_new) }
-                            },
-                            style = MaterialTheme.typography.bodyLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (tab.state.url.isNotBlank()) {
+
+            // 2 列卡片网格
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                gridItemsIndexed(tabs.tabs) { index, tab ->
+                    val selected = index == tabs.currentIndex
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .shadow(
+                                elevation = if (selected) 18.dp else 8.dp,
+                                shape = RoundedCornerShape(16.dp),
+                                clip = false,
+                                ambientColor = Color(0x22000000),
+                                spotColor = if (selected) Color(0x44000000) else Color(0x1A000000),
+                            )
+                            .background(cardColor, RoundedCornerShape(16.dp))
+                            .border(
+                                width = if (selected) 1.5.dp else 0.8.dp,
+                                color = if (selected) accent else edge,
+                                shape = RoundedCornerShape(16.dp),
+                            )
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable { onSelect(index) },
+                    ) {
+                        // 标题条
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(38.dp)
+                                .padding(start = 12.dp, end = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             Text(
-                                text = tab.state.url,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                text = tab.state.title.ifBlank {
+                                    tab.state.url.ifBlank { stringResource(R.string.tab_new) }
+                                },
+                                fontSize = 12.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f),
                             )
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .clickable { onClose(index) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    Icons.Filled.Close,
+                                    contentDescription = stringResource(R.string.tab_close),
+                                    modifier = Modifier.size(14.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        // 预览区：没有真截图，用首字母 + 域名占位
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(150.dp)
+                                .background(wellColor),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = (tab.state.title.ifBlank { tab.state.url })
+                                        .take(1).uppercase().ifBlank { "L" },
+                                    fontSize = 34.sp,
+                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                                )
+                                if (tab.state.url.isNotBlank()) {
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(
+                                        text = UrlDisplay.mainDomain(tab.state.url),
+                                        fontSize = 11.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(horizontal = 10.dp),
+                                    )
+                                }
+                            }
                         }
                     }
-                    IconButton(onClick = { onClose(index) }) {
-                        Icon(
-                            Icons.Filled.Close,
-                            contentDescription = stringResource(R.string.tab_close),
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+            }
+
+            // 底部居中三件套：＋ / N 个标签 / 完成
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 24.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(accent)
+                        .clickable(onClick = onNew),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Filled.Add,
+                        contentDescription = stringResource(R.string.tab_new),
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = stringResource(R.string.tabs_count, tabs.tabs.size),
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.tabs_done), color = accent, fontSize = 15.sp)
+                }
             }
         }
     }
