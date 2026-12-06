@@ -38,6 +38,7 @@ class BrowserTab(
     init {
         session.progressDelegate = object : GeckoSession.ProgressDelegate {
             override fun onPageStart(session: GeckoSession, url: String) {
+                if (url == "about:blank") return
                 state.loading = true
                 state.showStart = false
             }
@@ -62,7 +63,7 @@ class BrowserTab(
                 perms: MutableList<GeckoSession.PermissionDelegate.ContentPermission>,
                 hasUserGesture: Boolean,
             ) {
-                if (url.isNullOrBlank()) return
+                if (url.isNullOrBlank() || url == "about:blank") return
                 state.url = url
                 state.showStart = false
                 if (!state.editing) state.input = url

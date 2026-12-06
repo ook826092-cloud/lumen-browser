@@ -51,27 +51,27 @@ class AppSettings(context: Context) {
     var fontSizePercent by mutableIntStateOf(sp.getInt(KEY_FONT_SCALE, 100))
         private set
 
-    fun setSearchEngine(engine: SearchEngine) {
+    fun applySearchEngine(engine: SearchEngine) {
         searchEngine = engine
         sp.edit().putString(KEY_SEARCH, engine.id).apply()
     }
 
-    fun setRedirectMode(mode: RedirectMode) {
+    fun applyRedirectMode(mode: RedirectMode) {
         redirectMode = mode
         sp.edit().putString(KEY_REDIRECT, mode.id).apply()
     }
 
-    fun setMaxRedirects(value: Int) {
+    fun applyMaxRedirects(value: Int) {
         maxRedirects = value.coerceIn(1, 20)
         sp.edit().putInt(KEY_MAX_REDIRECTS, maxRedirects).apply()
     }
 
-    fun setUnwrapTracking(value: Boolean) {
+    fun applyUnwrapTracking(value: Boolean) {
         unwrapTracking = value
         sp.edit().putBoolean(KEY_UNWRAP, value).apply()
     }
 
-    fun setFontSizePercent(value: Int) {
+    fun applyFontSizePercent(value: Int) {
         fontSizePercent = value.coerceIn(80, 200)
         sp.edit().putInt(KEY_FONT_SCALE, fontSizePercent).apply()
     }

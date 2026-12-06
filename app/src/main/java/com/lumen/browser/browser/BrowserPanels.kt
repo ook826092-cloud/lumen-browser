@@ -263,7 +263,7 @@ fun SettingsPanel(
                 RadioRow(
                     label = stringResource(engine.labelRes),
                     selected = settings.searchEngine == engine,
-                    onClick = { settings.setSearchEngine(engine) },
+                    onClick = { settings.applySearchEngine(engine) },
                 )
             }
 
@@ -278,7 +278,7 @@ fun SettingsPanel(
                         }
                     ),
                     selected = settings.redirectMode == mode,
-                    onClick = { settings.setRedirectMode(mode) },
+                    onClick = { settings.applyRedirectMode(mode) },
                 )
             }
 
@@ -295,7 +295,7 @@ fun SettingsPanel(
                         modifier = Modifier.weight(1f),
                     )
                     TextButton(
-                        onClick = { settings.setMaxRedirects(settings.maxRedirects - 1) },
+                        onClick = { settings.applyMaxRedirects(settings.maxRedirects - 1) },
                         enabled = settings.maxRedirects > 1,
                     ) { Text("−") }
                     Text(
@@ -303,7 +303,7 @@ fun SettingsPanel(
                         style = MaterialTheme.typography.bodyLarge,
                     )
                     TextButton(
-                        onClick = { settings.setMaxRedirects(settings.maxRedirects + 1) },
+                        onClick = { settings.applyMaxRedirects(settings.maxRedirects + 1) },
                         enabled = settings.maxRedirects < 20,
                     ) { Text("+") }
                 }
@@ -325,7 +325,7 @@ fun SettingsPanel(
                     }
                     Switch(
                         checked = settings.unwrapTracking,
-                        onCheckedChange = { settings.setUnwrapTracking(it) },
+                        onCheckedChange = { settings.applyUnwrapTracking(it) },
                     )
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
