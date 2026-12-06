@@ -38,6 +38,14 @@ class BrowserUiState {
     /** 用户正在改地址栏时，不要用页面回调把输入框冲掉 */
     var editing by mutableStateOf(false)
 
+    /**
+     * 跳转前抓下的旧页面截图。
+     *
+     * 加载期间把它糊开垫在下面，新页面从糊里清晰起来——不给你看白屏。
+     * 只存在内存里，关标签就没了；抓不到（冷启动、起始页）时为 null，退化成底色 + 进度条。
+     */
+    var lastShot by mutableStateOf<android.graphics.Bitmap?>(null)
+
     fun resetToStart() {
         url = ""
         input = ""

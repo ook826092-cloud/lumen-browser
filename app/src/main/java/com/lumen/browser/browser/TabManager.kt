@@ -104,6 +104,11 @@ class BrowserTab(
                     isRedirect = request.isRedirect,
                     currentUrl = state.url,
                 )
+                // 跳转前先抓一张旧页面，加载期间拿它做模糊垫底（33.9）。
+                // 只抓主文档、非重定向的那一次；子资源不走这里。
+                if (allowed && !request.isRedirect && state.url.isNotBlank()) {
+                    captureBeforeNavigate(session)
+                }
                 return GeckoResult.fromValue(if (allowed) AllowOrDeny.ALLOW else AllowOrDeny.DENY)
             }
         }
@@ -169,6 +174,21 @@ class BrowserTab(
 
     fun reloadOrStop() {
         if (state.loading) session.stop() else session.reload()
+    }
+
+    /**
+     * 抓一张当前画面给加载过渡用。
+     *
+     * 只留最新一张，旧的自然被替换掉；抓失败（刚启动、页面还没画）就当没有，
+     * 上层退化成一底色 + 进度条，不会卡住加载。
+     */
+    private fun captureBeforeNavigate(session: GeckoSession) {
+        runCatching {
+            session.capturePixels().accept(
+                { bitmap -> if (bitmap != null) state.lastShot = bitmap },
+                { /* 抓不到就算了 */ },
+            )
+        }
     }
 
     fun close() {
