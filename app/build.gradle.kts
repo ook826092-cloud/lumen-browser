@@ -17,8 +17,8 @@ android {
         minSdk = 26
         // Android 17（API 37）：裁剪行为、16KB 页、edge-to-edge 强制都由这个目标版本生效
         targetSdk = 37
-        versionCode = 9
-        versionName = "0.2.7-alpha01"
+        versionCode = 10
+        versionName = "0.2.8-alpha01"
 
         vectorDrawables.useSupportLibrary = true
 
@@ -120,6 +120,7 @@ dependencies {
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons)
+
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)

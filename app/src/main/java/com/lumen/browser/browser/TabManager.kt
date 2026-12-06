@@ -51,6 +51,7 @@ class BrowserTab(
                 state.showStart = false
                 state.firstPaint = false
                 state.firstPaintAt = 0L
+                state.loadGen++
             }
 
             override fun onPageStop(session: GeckoSession, success: Boolean) {

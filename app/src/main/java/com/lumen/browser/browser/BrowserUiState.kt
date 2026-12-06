@@ -32,6 +32,9 @@ class BrowserUiState {
     /** 首帧发生的时刻（elapsedRealtime），0 表示还没画。遮罩再盖一小段时间让样式落定。 */
     var firstPaintAt by mutableLongStateOf(0L)
 
+    /** 加载计数：每发起一次新文档加载就 +1。用来让内核遮罩"每次加载只盖一次"。 */
+    var loadGen by mutableIntStateOf(0)
+
     /** 用户正在改地址栏时，不要用页面回调把输入框冲掉 */
     var editing by mutableStateOf(false)
 

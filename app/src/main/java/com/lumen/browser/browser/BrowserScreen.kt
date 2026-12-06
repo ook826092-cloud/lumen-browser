@@ -45,7 +45,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -119,10 +118,27 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
     val geckoView = remember { GeckoView(context) }
     // SideEffect 里不能调 @Composable 取色，先取好再交给内核
     val coverColor = MaterialTheme.colorScheme.background.toArgb()
-    SideEffect {
+    // setSession 只在切标签时挂一次。绝不能放 SideEffect——它每次重组都跑，
+    // 进度条每变一次就把内核重新 setSession 一遍。
+    DisposableEffect(tab.id) {
         geckoView.setSession(tab.session)
-        // 内核自带的遮罩：新文档开始绘制前，用底色盖住渲染面，接缝处不闪白/闪旧页
-        geckoView.coverUntilFirstPaint(coverColor)
+        onDispose { }
+    }
+
+    // coverUntilFirstPaint 的语义是"盖住，直到下一个新文档开始绘制"。
+    // 关键坑（这就是白屏 bug 的根因）：它只能在发起加载时调一次。
+    // 之前放 SideEffect 里每次重组都调——首绘把遮罩揭开后，进度回调再触发一次重组
+    // 就又把它盖回去，而后面再没有新文档来揭它，于是页面一直白屏；
+    // 切后台再回来会强制重绘一次，才"恢复正常"。
+    val loadGen = tab.state.loadGen
+    // 按（标签，第几次加载）记账：同一个标签同一次加载只盖一次。
+    // 切回已经加载好的标签时 loadGen 会重演，不能再盖，否则又白屏。
+    val covered = remember { mutableMapOf<Long, Int>() }
+    LaunchedEffect(tab.id, loadGen) {
+        if (loadGen > 0 && covered[tab.id] != loadGen) {
+            covered[tab.id] = loadGen
+            geckoView.coverUntilFirstPaint(coverColor)
+        }
     }
 
     // 首帧之后再多盖 450ms：首帧常常是"没样式的骨架"，等 CSS 落定再揭幕
