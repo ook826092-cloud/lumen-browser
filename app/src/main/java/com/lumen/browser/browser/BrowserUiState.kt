@@ -4,38 +4,61 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.lumen.browser.core.net.RedirectGuard
+import com.lumen.browser.core.search.SearchEngine
 
 /**
  * 单个标签页的 UI 状态。
  *
- * M0 只有一页，所以状态直接放 Activity 里；M1 上标签页后改成 ViewModel + 列表。
+ * M1 起每个标签一份，由 [TabManager] 统一持有。
  */
-class BrowserUiState(val homepage: String = DEFAULT_HOME) {
+class BrowserUiState {
 
-    var url by mutableStateOf(homepage)
-    var input by mutableStateOf(homepage)
+    var url by mutableStateOf("")
+    var input by mutableStateOf("")
     var title by mutableStateOf("")
     var progress by mutableIntStateOf(0)
     var loading by mutableStateOf(false)
     var canBack by mutableStateOf(false)
     var canForward by mutableStateOf(false)
 
+    /** 起始页可见（还没访问任何网页） */
+    var showStart by mutableStateOf(true)
+
     /** 用户正在改地址栏时，不要用页面回调把输入框冲掉 */
     var editing by mutableStateOf(false)
 
-    fun normalize(raw: String): String {
-        val t = raw.trim()
-        if (t.isEmpty()) return homepage
-        if (t.startsWith("http://") || t.startsWith("https://") ||
-            t.startsWith("about:") || t.startsWith("file:") || t.startsWith("data:")
-        ) return t
-        // 看着像域名就当网址，否则当搜索词
-        if (!t.contains(' ') && t.contains('.')) return "https://$t"
-        return SEARCH_BASE + java.net.URLEncoder.encode(t, "UTF-8")
+    fun resetToStart() {
+        url = ""
+        input = ""
+        title = ""
+        progress = 0
+        loading = false
+        showStart = true
+        editing = false
     }
 
-    companion object {
-        const val DEFAULT_HOME = "https://www.bing.com"
-        const val SEARCH_BASE = "https://www.bing.com/search?q="
+    /**
+     * 把地址栏里的东西变成可以加载的 URL。
+     *
+     * - 空 → null，回起始页，绝不跳任何网站
+     * - 有协议头 → 原样
+     * - 像域名 → 补 https://
+     * - 其它 → 用当前搜索引擎搜
+     * - 追踪中转 → 先拆包
+     */
+    fun normalize(raw: String, engine: SearchEngine, unwrapTracking: Boolean): String? {
+        val text = raw.trim()
+        if (text.isEmpty()) return null
+
+        val direct = when {
+            text.startsWith("http://") || text.startsWith("https://") ||
+                text.startsWith("about:") || text.startsWith("file:") || text.startsWith("data:") -> text
+
+            !text.contains(' ') && text.contains('.') && !text.endsWith(".") -> "https://$text"
+
+            else -> engine.searchUrl(text)
+        }
+        return if (unwrapTracking) RedirectGuard.unwrapTracking(direct) else direct
     }
 }

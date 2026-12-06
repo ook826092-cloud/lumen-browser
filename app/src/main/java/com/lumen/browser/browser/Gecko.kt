@@ -26,6 +26,8 @@ object Gecko {
                     .aboutConfigEnabled(true)
                     .extensionsWebAPIEnabled(true)
                     .javaScriptEnabled(true)
+                    // 跟随系统字号：系统调大字体，网页正文一起变大
+                    .automaticFontSizeAdjustment(true)
                     .build()
             ).also { instance = it }
         }

@@ -1,0 +1,180 @@
+package com.lumen.browser.browser
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.setValue
+import com.lumen.browser.core.net.RedirectGuard
+import com.lumen.browser.core.store.AppSettings
+import com.lumen.browser.core.store.HistoryStore
+import org.mozilla.geckoview.AllowOrDeny
+import org.mozilla.geckoview.GeckoResult
+import org.mozilla.geckoview.GeckoRuntime
+import org.mozilla.geckoview.GeckoSession
+
+/**
+ * 一个标签页 = 一个 GeckoSession + 一份 UI 状态 + 一个重定向守卫。
+ *
+ * 标签页之间的 Session 互相独立：Cookie 共用（同一运行时），
+ * 历史、返回栈、页面状态各自独立，这是浏览器的正常语义。
+ */
+class BrowserTab(
+    val id: Long,
+    runtime: GeckoRuntime,
+    private val settings: AppSettings,
+    private val history: HistoryStore,
+    private val onRedirectBlocked: (host: String, reason: RedirectGuard.BlockReason) -> Unit,
+) {
+
+    val state = BrowserUiState()
+    val session = GeckoSession()
+
+    private val guard = RedirectGuard(
+        mode = { settings.redirectMode },
+        maxRedirects = { settings.maxRedirects },
+        onBlocked = { host, reason -> onRedirectBlocked(host, reason) },
+    )
+
+    init {
+        session.progressDelegate = object : GeckoSession.ProgressDelegate {
+            override fun onPageStart(session: GeckoSession, url: String) {
+                state.loading = true
+                state.showStart = false
+            }
+
+            override fun onPageStop(session: GeckoSession, success: Boolean) {
+                state.loading = false
+                state.progress = 0
+                if (success && state.url.isNotBlank()) {
+                    history.record(state.url, state.title)
+                }
+            }
+
+            override fun onProgressChange(session: GeckoSession, progress: Int) {
+                state.progress = progress
+            }
+        }
+
+        session.navigationDelegate = object : GeckoSession.NavigationDelegate {
+            override fun onLocationChange(
+                session: GeckoSession,
+                url: String?,
+                perms: MutableList<GeckoSession.PermissionDelegate.ContentPermission>,
+                hasUserGesture: Boolean,
+            ) {
+                if (url.isNullOrBlank()) return
+                state.url = url
+                state.showStart = false
+                if (!state.editing) state.input = url
+            }
+
+            override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) {
+                state.canBack = canGoBack
+            }
+
+            override fun onCanGoForward(session: GeckoSession, canGoForward: Boolean) {
+                state.canForward = canGoForward
+            }
+
+            override fun onLoadRequest(
+                session: GeckoSession,
+                request: GeckoSession.NavigationDelegate.LoadRequest,
+            ): GeckoResult<AllowOrDeny> {
+                val allowed = guard.shouldAllow(
+                    url = request.uri,
+                    isRedirect = request.isRedirect,
+                    currentUrl = state.url,
+                )
+                return GeckoResult.fromValue(if (allowed) AllowOrDeny.ALLOW else AllowOrDeny.DENY)
+            }
+        }
+
+        session.contentDelegate = object : GeckoSession.ContentDelegate {
+            override fun onTitleChange(session: GeckoSession, title: String?) {
+                state.title = title.orEmpty()
+            }
+        }
+
+        session.open(runtime)
+    }
+
+    fun load(url: String) {
+        state.showStart = false
+        state.editing = false
+        state.input = url
+        session.loadUri(url)
+    }
+
+    fun goHome() {
+        state.resetToStart()
+        session.loadUri("about:blank")
+    }
+
+    fun reloadOrStop() {
+        if (state.loading) session.stop() else session.reload()
+    }
+
+    fun close() {
+        runCatching { session.close() }
+    }
+}
+
+/**
+ * 标签页集合。
+ *
+ * 上限先给 12，超过就把最老的、非当前标签关掉。
+ * 关闭最后一个标签时自动补一个新的，保证永远至少有一页。
+ */
+class TabManager(
+    private val runtime: GeckoRuntime,
+    private val settings: AppSettings,
+    private val history: HistoryStore,
+    private val onRedirectBlocked: (host: String, reason: RedirectGuard.BlockReason) -> Unit,
+) {
+
+    val tabs = mutableStateListOf<BrowserTab>()
+    var currentIndex by mutableIntStateOf(0)
+        private set
+
+    private var nextId = 1L
+
+    val current: BrowserTab?
+        get() = tabs.getOrNull(currentIndex)
+
+    fun newTab(): BrowserTab {
+        if (tabs.size >= MAX_TABS) {
+            val victim = tabs.indexOfFirst { it !== current }.takeIf { it >= 0 } ?: 0
+            closeTab(victim)
+        }
+        val tab = BrowserTab(nextId++, runtime, settings, history, onRedirectBlocked)
+        tabs.add(tab)
+        currentIndex = tabs.lastIndex
+        return tab
+    }
+
+    fun select(index: Int) {
+        if (index in tabs.indices) currentIndex = index
+    }
+
+    fun closeTab(index: Int) {
+        val tab = tabs.getOrNull(index) ?: return
+        tab.close()
+        tabs.removeAt(index)
+        if (tabs.isEmpty()) {
+            newTab()
+        } else if (currentIndex >= tabs.size) {
+            currentIndex = tabs.lastIndex
+        } else if (index < currentIndex) {
+            currentIndex--
+        }
+    }
+
+    fun closeAll() {
+        tabs.forEach { it.close() }
+        tabs.clear()
+    }
+
+    private companion object {
+        const val MAX_TABS = 12
+    }
+}
