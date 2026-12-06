@@ -32,7 +32,8 @@ jobs:
 
       # ubuntu-latest 镜像自带 Android SDK，直接用，不装 setup-android。
       # 那个动作内部会去装早已下架的 `tools` 包，必挂。
-      # 镜像里的仓库索引是预热时缓存下来的，认不出 android-37，先把缓存清掉。
+      # 注意：Android 37 起平台包按小版本命名（platforms;android-37.0），
+      # 没有裸的 platforms;android-37，装完再补一个 android-37 软链给 AGP 找。
       - name: Install SDK components
         run: |
           set -euo pipefail
@@ -42,13 +43,26 @@ jobs:
           SDKMGR="$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | head -n1)"
           echo "sdkmanager = $SDKMGR ($("$SDKMGR" --version 2>/dev/null || echo '?'))"
 
-          rm -rf "$HOME/.android/cache" "$SDK/.temp" || true
-
           yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
-          "$SDKMGR" --sdk_root="$SDK" --install "platforms;android-37" "build-tools;37.0.0" "platform-tools"
+
+          PLATFORM=""
+          for p in "platforms;android-37.0" "platforms;android-37.2" "platforms;android-37.1"; do
+            echo "尝试安装 $p"
+            if "$SDKMGR" --sdk_root="$SDK" --install "$p" "build-tools;37.0.0" "platform-tools"; then
+              PLATFORM="$p"; break
+            fi
+          done
+          if [ -z "$PLATFORM" ]; then echo "android-37 平台包一个都装不上"; exit 1; fi
 
           echo "已安装平台："; ls "$SDK/platforms" || true
           echo "已安装 build-tools："; ls "$SDK/build-tools" || true
+
+          cd "$SDK/platforms"
+          if [ ! -d android-37 ]; then
+            SRC="$(ls -d android-37* 2>/dev/null | head -n1)"
+            [ -n "$SRC" ] && ln -sfn "$SRC" android-37
+          fi
+          ls -la "$SDK/platforms"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
