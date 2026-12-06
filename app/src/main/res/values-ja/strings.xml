@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lumen</string>
+    <string name="cd_secure">安全な接続</string>
+    <string name="cd_insecure">保護されていない接続</string>
+    <string name="url_hint">検索またはアドレスを入力</string>
+    <string name="cd_stop">停止</string>
+    <string name="cd_reload">再読み込み</string>
+    <string name="cd_back">戻る</string>
+    <string name="cd_forward">進む</string>
+    <string name="cd_home">ホーム</string>
+    <string name="cd_more">その他</string>
+    <string name="menu_home">ホーム</string>
+    <string name="menu_about">Lumen について</string>
+    <string name="about_title">Lumen</string>
+    <string name="about_version">バージョン %1$s</string>
+    <string name="about_engine">エンジン GeckoView %1$s</string>
+    <string name="about_license">Apache-2.0 · オープンソースブラウザ</string>
+    <string name="action_ok">OK</string>
+</resources>

@@ -47,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
@@ -54,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.lumen.browser.BuildConfig
+import com.lumen.browser.R
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoView
 
@@ -195,7 +197,7 @@ private fun AddressBar(state: BrowserUiState, onSubmit: () -> Unit) {
             val secure = state.url.startsWith("https://")
             Icon(
                 imageVector = if (secure) Icons.Filled.Lock else Icons.Filled.LockOpen,
-                contentDescription = if (secure) "安全连接" else "非安全连接",
+                contentDescription = if (secure) stringResource(R.string.cd_secure) else stringResource(R.string.cd_insecure),
                 modifier = Modifier.size(15.dp),
                 tint = if (secure) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.outline,
@@ -214,7 +216,7 @@ private fun AddressBar(state: BrowserUiState, onSubmit: () -> Unit) {
             ) {
                 if (state.input.isEmpty()) {
                     Text(
-                        text = "搜索或输入网址",
+                        text = stringResource(R.string.url_hint),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -239,7 +241,7 @@ private fun AddressBar(state: BrowserUiState, onSubmit: () -> Unit) {
             IconButton(onClick = onSubmit) {
                 Icon(
                     imageVector = if (state.loading) Icons.Filled.Close else Icons.Filled.Refresh,
-                    contentDescription = if (state.loading) "停止" else "刷新",
+                    contentDescription = if (state.loading) stringResource(R.string.cd_stop) else stringResource(R.string.cd_reload),
                 )
             }
         }
@@ -285,38 +287,38 @@ private fun BottomToolbar(
             IconButton(onClick = onBack, enabled = state.canBack) {
                 Icon(
                     Icons.Filled.ArrowBack,
-                    contentDescription = "后退",
+                    contentDescription = stringResource(R.string.cd_back),
                     tint = tint(state.canBack),
                 )
             }
             IconButton(onClick = onForward, enabled = state.canForward) {
                 Icon(
                     Icons.Filled.ArrowForward,
-                    contentDescription = "前进",
+                    contentDescription = stringResource(R.string.cd_forward),
                     tint = tint(state.canForward),
                 )
             }
             IconButton(onClick = onHome) {
-                Icon(Icons.Filled.Home, contentDescription = "主页")
+                Icon(Icons.Filled.Home, contentDescription = stringResource(R.string.cd_home))
             }
             IconButton(onClick = onReload) {
-                Icon(Icons.Filled.Refresh, contentDescription = "刷新")
+                Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.cd_reload))
             }
 
             Box {
                 IconButton(onClick = { menuOpen = true }) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = "更多")
+                    Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.cd_more))
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
-                        text = { Text("主页") },
+                        text = { Text(stringResource(R.string.menu_home)) },
                         onClick = {
                             menuOpen = false
                             onHome()
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("关于 Lumen") },
+                        text = { Text(stringResource(R.string.menu_about)) },
                         onClick = {
                             menuOpen = false
                             aboutOpen = true
@@ -330,26 +332,26 @@ private fun BottomToolbar(
     if (aboutOpen) {
         AlertDialog(
             onDismissRequest = { aboutOpen = false },
-            title = { Text("Lumen / 流光") },
+            title = { Text(stringResource(R.string.about_title)) },
             text = {
                 Column {
-                    Text("版本 ${BuildConfig.VERSION_NAME}")
+                    Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME))
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "内核 GeckoView ${BuildConfig.GECKO_VERSION}",
+                        stringResource(R.string.about_engine, BuildConfig.GECKO_VERSION),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        "Apache-2.0 · 开源浏览器",
+                        stringResource(R.string.about_license),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             },
             confirmButton = {
-                TextButton(onClick = { aboutOpen = false }) { Text("好") }
+                TextButton(onClick = { aboutOpen = false }) { Text(stringResource(R.string.action_ok)) }
             },
         )
     }

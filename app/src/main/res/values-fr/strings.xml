@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lumen</string>
+    <string name="cd_secure">Connexion sécurisée</string>
+    <string name="cd_insecure">Connexion non sécurisée</string>
+    <string name="url_hint">Rechercher ou saisir une adresse</string>
+    <string name="cd_stop">Arrêter</string>
+    <string name="cd_reload">Actualiser</string>
+    <string name="cd_back">Précédent</string>
+    <string name="cd_forward">Suivant</string>
+    <string name="cd_home">Accueil</string>
+    <string name="cd_more">Plus</string>
+    <string name="menu_home">Accueil</string>
+    <string name="menu_about">À propos de Lumen</string>
+    <string name="about_title">Lumen</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_engine">Moteur GeckoView %1$s</string>
+    <string name="about_license">Apache-2.0 · Navigateur open source</string>
+    <string name="action_ok">OK</string>
+</resources>

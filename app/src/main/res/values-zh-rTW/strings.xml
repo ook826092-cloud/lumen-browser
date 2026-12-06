@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lumen</string>
+    <string name="cd_secure">安全連線</string>
+    <string name="cd_insecure">不安全連線</string>
+    <string name="url_hint">搜尋或輸入網址</string>
+    <string name="cd_stop">停止</string>
+    <string name="cd_reload">重新整理</string>
+    <string name="cd_back">上一頁</string>
+    <string name="cd_forward">下一頁</string>
+    <string name="cd_home">首頁</string>
+    <string name="cd_more">更多</string>
+    <string name="menu_home">首頁</string>
+    <string name="menu_about">關於 Lumen</string>
+    <string name="about_title">Lumen · 流光</string>
+    <string name="about_version">版本 %1$s</string>
+    <string name="about_engine">核心 GeckoView %1$s</string>
+    <string name="about_license">Apache-2.0 · 開放原始碼瀏覽器</string>
+    <string name="action_ok">好</string>
+</resources>

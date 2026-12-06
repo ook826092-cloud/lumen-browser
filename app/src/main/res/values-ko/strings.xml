@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lumen</string>
+    <string name="cd_secure">보안 연결</string>
+    <string name="cd_insecure">보안되지 않은 연결</string>
+    <string name="url_hint">검색 또는 주소 입력</string>
+    <string name="cd_stop">중지</string>
+    <string name="cd_reload">새로고침</string>
+    <string name="cd_back">뒤로</string>
+    <string name="cd_forward">앞으로</string>
+    <string name="cd_home">홈</string>
+    <string name="cd_more">더보기</string>
+    <string name="menu_home">홈</string>
+    <string name="menu_about">Lumen 정보</string>
+    <string name="about_title">Lumen</string>
+    <string name="about_version">버전 %1$s</string>
+    <string name="about_engine">엔진 GeckoView %1$s</string>
+    <string name="about_license">Apache-2.0 · 오픈 소스 브라우저</string>
+    <string name="action_ok">확인</string>
+</resources>

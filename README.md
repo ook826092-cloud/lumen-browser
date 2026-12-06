@@ -7,7 +7,7 @@
 **一个 Safari 风格的 Android 浏览器，内核用 Firefox 同款 GeckoView**
 
 原生支持 Firefox 扩展（XPI / AMO）· 内置多线程下载与 BT · 视频图文解析下载
-网页抓取导出 Markdown / PDF / DOCX · PDF & EPUB 书架 · 11 种语言
+网页抓取导出 Markdown / PDF / DOCX · PDF & EPUB 书架 · 7 种语言
 
 [![Stars](https://img.shields.io/github/stars/ook826092-cloud/lumen-browser?style=flat-square&label=stars&color=f5c542)](https://github.com/ook826092-cloud/lumen-browser/stargazers)
 [![Downloads](https://img.shields.io/github/downloads/ook826092-cloud/lumen-browser/total?style=flat-square&label=downloads&color=2ea44f)](https://github.com/ook826092-cloud/lumen-browser/releases)
@@ -40,7 +40,7 @@ Lumen（中文名「流光」）是一个从零写的 Android 浏览器。它不
 | 网页抓取导出 Markdown / PDF / DOCX | 🔵 模型已写 |
 | PDF / EPUB 书架 | ⬜ M8 |
 | 翻译（本地 Bergamot） | ⬜ M9 |
-| 11 种语言 | ⬜ M9 |
+| 多语言（英 / 简中 / 繁中 / 俄 / 法 / 日 / 韩） | 🟡 界面文案已接入，M9 补齐全部 |
 
 图例：⬜ 未开始 · 🟡 进行中 · 🔵 部分完成 · ✅ 已完成
 
