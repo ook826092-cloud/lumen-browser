@@ -71,4 +71,7 @@
     <string name="toast_coming_05">Disponible en 0.5</string>
     <string name="toast_coming_06">Disponible en 0.6</string>
     <string name="menu_browser_settings">Réglages du navigateur</string>
+    <string name="start_privacy_title">Rapport de confidentialité</string>
+    <string name="start_privacy_count">%1$d traqueurs bloqués ces 7 derniers jours</string>
+    <string name="start_privacy_empty">Aucun traqueur ces 7 derniers jours</string>
 </resources>

@@ -71,4 +71,7 @@
     <string name="toast_coming_05">이 기능은 0.5에 들어갑니다</string>
     <string name="toast_coming_06">이 기능은 0.6에 들어갑니다</string>
     <string name="menu_browser_settings">브라우저 설정</string>
+    <string name="start_privacy_title">개인정보 보호 리포트</string>
+    <string name="start_privacy_count">지난 7일간 트래커 %1$d개 차단</string>
+    <string name="start_privacy_empty">지난 7일간 트래커가 없습니다</string>
 </resources>

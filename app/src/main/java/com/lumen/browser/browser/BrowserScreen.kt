@@ -204,6 +204,7 @@ fun BrowserScreen(modifier: Modifier = Modifier) {
                 StartPage(
                     bookmarks = bookmarks.items,
                     history = history.items,
+                    trackerCount = 0,
                     onOpen = { tab.load(it) },
                     onSearch = { query ->
                         tab.load(settings.searchEngine.searchUrl(query))

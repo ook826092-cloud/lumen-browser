@@ -71,4 +71,7 @@
     <string name="toast_coming_05">Появится в 0.5</string>
     <string name="toast_coming_06">Появится в 0.6</string>
     <string name="menu_browser_settings">Настройки браузера</string>
+    <string name="start_privacy_title">Отчёт о приватности</string>
+    <string name="start_privacy_count">За 7 дней заблокировано трекеров: %1$d</string>
+    <string name="start_privacy_empty">За 7 дней трекеров не найдено</string>
 </resources>
