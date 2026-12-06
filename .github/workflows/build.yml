@@ -171,7 +171,7 @@ jobs:
           echo "v2 / v3 签名通过，已按 16KB 页对齐。"
 
       # ───────────────────────── 更新日志 ─────────────────────────
-      # 从 CHANGELOG.md 里抽当前版本那一节，作为 Release 说明。
+      # 从 docs/CHANGELOG.md 里抽当前版本那一节，作为 Release 说明。
       # 抽不到就退化成一段兜底文案，不让发布挂掉。
       - name: Build release notes
         id: notes
@@ -180,12 +180,12 @@ jobs:
           VERSION="${{ steps.ver.outputs.version }}"
           : > release-notes.md
 
-          if [ -f CHANGELOG.md ]; then
+          if [ -f docs/CHANGELOG.md ]; then
             awk -v ver="[$VERSION]" '
               index($0, "## " ver) == 1 { flag = 1; next }
               flag && /^## / { exit }
               flag { print }
-            ' CHANGELOG.md > release-notes.body.md
+            ' docs/CHANGELOG.md > release-notes.body.md
           fi
 
           {
@@ -194,7 +194,7 @@ jobs:
             if [ -s release-notes.body.md ]; then
               cat release-notes.body.md
             else
-              echo "本次构建没有在 CHANGELOG.md 里找到 \`## [$VERSION]\` 小节，请补上更新日志。"
+              echo "本次构建没有在 docs/CHANGELOG.md 里找到 \`## [$VERSION]\` 小节，请补上更新日志。"
             fi
             echo ""
             echo "---"
@@ -211,7 +211,7 @@ jobs:
             echo ""
             echo "安装包：\`${{ steps.apk.outputs.name }}\`（${{ steps.apk.outputs.size }}）"
             echo ""
-            echo "> 完整更新日志见 [CHANGELOG.md](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/main/CHANGELOG.md)"
+            echo "> 完整更新日志见 [CHANGELOG.md](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/main/docs/CHANGELOG.md)"
           } >> release-notes.md
 
           cat release-notes.md

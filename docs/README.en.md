@@ -16,7 +16,7 @@ Web capture to Markdown / PDF / DOCX · PDF & EPUB bookshelf · 7 languages
 [![Min SDK](https://img.shields.io/badge/minSdk-26-green.svg)](#)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a-orange.svg)](#)
 
-[简体中文](../README.md) · [繁體中文](README.zh-TW.md) · **English** · [Русский](README.ru.md) · [Français](README.fr.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
+[简体中文](../README.md) · [繁體中文](README.zh-TW.md) · **English** · [Русский](README.ru.md) · [Français](README.fr.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Docs index](README.md)
 
 </div>
 

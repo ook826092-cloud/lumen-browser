@@ -16,7 +16,7 @@
 [![Min SDK](https://img.shields.io/badge/minSdk-26-green.svg)](#)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a-orange.svg)](#)
 
-**简体中文** · [繁體中文](docs/README.zh-TW.md) · [English](docs/README.en.md) · [Русский](docs/README.ru.md) · [Français](docs/README.fr.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md)
+**简体中文** · [繁體中文](docs/README.zh-TW.md) · [English](docs/README.en.md) · [Русский](docs/README.ru.md) · [Français](docs/README.fr.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md) · [文档目录](docs/README.md)
 
 </div>
 

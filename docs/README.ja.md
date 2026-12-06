@@ -16,7 +16,7 @@ Web ページを Markdown / PDF / DOCX に書き出し · PDF & EPUB 本棚 · 7
 [![Min SDK](https://img.shields.io/badge/minSdk-26-green.svg)](#)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a-orange.svg)](#)
 
-[简体中文](../README.md) · [繁體中文](README.zh-TW.md) · [English](README.en.md) · [Русский](README.ru.md) · [Français](README.fr.md) · **日本語** · [한국어](README.ko.md)
+[简体中文](../README.md) · [繁體中文](README.zh-TW.md) · [English](README.en.md) · [Русский](README.ru.md) · [Français](README.fr.md) · **日本語** · [한국어](README.ko.md) · [ドキュメント一覧](README.md)
 
 </div>
 

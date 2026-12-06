@@ -16,7 +16,7 @@ Firefox 확장(XPI / AMO) 기본 지원 · 멀티스레드 다운로드와 BT �
 [![Min SDK](https://img.shields.io/badge/minSdk-26-green.svg)](#)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a-orange.svg)](#)
 
-[简体中文](../README.md) · [繁體中文](README.zh-TW.md) · [English](README.en.md) · [Русский](README.ru.md) · [Français](README.fr.md) · [日本語](README.ja.md) · **한국어**
+[简体中文](../README.md) · [繁體中文](README.zh-TW.md) · [English](README.en.md) · [Русский](README.ru.md) · [Français](README.fr.md) · [日本語](README.ja.md) · **한국어** · [문서 목록](README.md)
 
 </div>
 
