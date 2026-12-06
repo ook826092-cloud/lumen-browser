@@ -11,7 +11,7 @@
 
 [![Stars](https://img.shields.io/github/stars/ook826092-cloud/lumen-browser?style=flat-square&label=stars&color=f5c542)](https://github.com/ook826092-cloud/lumen-browser/stargazers)
 [![Downloads](https://img.shields.io/github/downloads/ook826092-cloud/lumen-browser/total?style=flat-square&label=downloads&color=2ea44f)](https://github.com/ook826092-cloud/lumen-browser/releases)
-[![Build](https://github.com/ook826092-cloud/lumen-browser/actions/workflows/build.yml/badge.svg)](https://github.com/ook826092-cloud/lumen-browser/actions/workflows/build.yml)
+[![Build](https://img.shields.io/github/actions/workflow/status/ook826092-cloud/lumen-browser/build.yml?style=flat-square&label=build)](https://github.com/ook826092-cloud/lumen-browser/actions/workflows/build.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Min SDK](https://img.shields.io/badge/minSdk-26-green.svg)](#)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a-orange.svg)](#)
